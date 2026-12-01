@@ -8,6 +8,8 @@
 >
 > **Current ERD files (24 November 2026):** `Database/USMS Database ERD.md` and the ERD HTML (`Database/USMS Database ERD.html`; a copy also sits at the top level of the project). They have 27 entities, 44 relationships and 31 tables, the same relationship numbers as this file, and the six team decisions of section 5 (24 November 2026). The old version (25 entities, 38 relationships, 28 tables) was deleted from the project. The Database Design Documentation PDFs are also older than the 24 November changes; where they differ, this file and the current ERD files win.
 >
+> **Status (1 December 2026, evening):** the final `InitialCreate` migration is created and committed (section 7); from now on migrations are in the repo. The API is built by one person (Arwa Ayman) with Claude Code, in one ordered sequence, and pushed after each step (section 10.1).
+> **Status (1 December 2026):** final review of `USMS.Data` before the `InitialCreate` migration: the schema matches the ERD tables and the build succeeds; no code change. The ERD files are final and are not changed again; the review notes are in section 9.3. The test data script was corrected so it follows every API rule (8.2). In the repo, the team documents are in `Team Work/Backend/docs/`.
 > **Status (25 November 2026):** Add / Drop is removed from the system; the permission `student.dropCourses` is deleted from the seed data (30 permissions, 8.3). The API agreements with the frontend are in section 14.
 > **Status (24 November 2026):** seed data (8.3) and the full FCAI test data script (8.2) are written. Two log tables were added (`GradeCorrection`, `PermissionChangeLog`, section 9.2): the database now has **31 tables**.
 > **Status (22 November 2026):** the full EF implementation of all 5 groups (29 tables) is written and pushed to `main` by the Team Leader: every column, length, precision, enum conversion, unique index and default from the ERD. No `TODO` is left. **Each member now only reviews their own group's files** (section 13) and fixes what the review finds.
@@ -34,7 +36,7 @@ Repo: `Yara-Yasser00/University-Student-Management-System-Project` (GitHub).
 
 ```
 Team Work/Backend/
-├── .gitignore            bin/ obj/ .vs/ *.user *.suo USMS.Data/Migrations/
+├── .gitignore            bin/ obj/ .vs/ *.user *.suo (Migrations/ is committed since 1 December 2026)
 ├── README.md             (the repo's own README, keep it)
 ├── USMS.slnx             solution "USMS"
 ├── USMS.Data/            class library (this file is about it)
@@ -43,6 +45,7 @@ Team Work/Backend/
 │   ├── Enums/                       19 shared enums for the fixed-value columns — shared, do not edit
 │   ├── UsmsDbContext.cs             31 DbSets + ApplyConfigurationsFromAssembly — shared, do not edit
 │   ├── DesignTimeDbContextFactory.cs  lets Add-Migration run on this project (LocalDB connection string)
+│   ├── Migrations/                  InitialCreate (1 December 2026) and every later migration — committed
 │   └── USMS.Data.csproj
 └── USMS.API/             (later) ASP.NET Core Web API with Program.cs, references USMS.Data
 ```
@@ -73,7 +76,7 @@ Every file starts with a comment `// Owner: Group N (...)`.
 - All **relationships** configured in the configuration file of the table that holds the FK (the dependent side), each with its ERD number as a comment (`// R7: Student.DepartmentID → Department`).
 - **`DeleteBehavior.Restrict` on every relationship.** Reason: the ERD says records are never deleted (only `Status` changes), and SQL Server rejects multiple cascade paths (e.g. Attendance reaches CourseOffering through ClassSession and through Enrollment). Restrict = the database refuses to delete a row that other rows still point to.
 - 1:1 relationships (`College.DeanStaffID`, `Department.HeadStaffID`, `UserAccount.PersonID`) use `HasForeignKey<T>`; EF creates their unique index automatically (filtered for nullable FKs).
-- Inheritance mapped as **TPT** (Table Per Type).
+- Inheritance mapped as **TPT** (Table Per Type). Exception to Restrict: the TPT links between the inheritance tables are created by EF with `ON DELETE CASCADE` (section 9.3).
 - `HasMaxLength` on every string key and string FK.
 - The `Enums` folder with one enum for every fixed-value column in the ERD (section 6.4). The two keys that are enums (`SchedulePublication.Level`, `ExamPublication.ExamType`) already use them.
 
@@ -229,7 +232,7 @@ Rules:
 - Migrations are for **local testing only** until all groups are reviewed. `USMS.Data/Migrations/` is in `.gitignore`, so it is never pushed.
 - **Keep your local `Migrations` folder** (do not delete it): new test migrations then contain only the differences. If it is deleted while the database still exists, the next migration tries to create every table again and fails ("There is already an object named …") → run `Drop-Database` first.
 - After pulling the full implementation (22 November), the old local test database no longer matches. Easiest: delete the local `Migrations` folder, run `Drop-Database`, then `Add-Migration Test -Verbose` and `Update-Database`.
-- **Final step:** after every group has reviewed its part, one person removes the `USMS.Data/Migrations/` line from `.gitignore`, creates one migration named `InitialCreate`, and pushes it. Before pulling it, everyone deletes their local `Migrations` folder and runs `Drop-Database` once. From then on migrations are committed, and only one person creates a migration at a time.
+- **Final step (done, 1 December 2026):** the `USMS.Data/Migrations/` line was removed from `.gitignore`, one migration named `InitialCreate` was created by Arwa Ayman and pushed. Before pulling it, everyone deletes their local `Migrations` folder and runs `Drop-Database` once; after the pull: `Update-Database`, then the test data script (8.2). From now on migrations are committed, the rules above about local test migrations no longer apply, and only one person creates a migration at a time (never edit or delete a committed migration; a change to the model is a new migration).
 
 ---
 
@@ -290,13 +293,14 @@ Order inside Group 1: College first (CreditLoadRule points to it). `DeanStaffID`
 - One file: `Team Work/Backend/TestData/test-data.sql`, in the repo. It was written as **one complete file** (team decision, 24 November 2026), not in blocks per group. Its sections are still ordered by group (1 → 5) so each member can review the part of their own tables.
 - Scope: **FCAI only** (the other colleges exist only as seed rows). Names, codes, rooms, times and exams follow the UI-UX prototype where it has them; where the prototype contradicts the agreed rules (e.g. two lectures a week), the rules win.
 - Fixed IDs (other sections and later scripts refer to them): Department 1 CS · 2 IS · 3 IT · 4 AI; Person 1–7 instructors, 11–14 TAs, 21 University Admin (`ADM-UNI-001`), 22 College Admin FCAI (`ADM-FCAI-012`), 101–108 students; AcademicTerm 1 = 2025/2026 Second (past, results Published), 2 = 2026/2027 First (current).
-- Contents: 4 departments, 13 rooms (`Main Hall 2` is a shared exam hall), 7 instructors, 4 TAs (no account), 2 admins, 8 students (Freshman → Senior; Sophomore and Freshman with `DepartmentID` NULL), 13 courses (general, single-department and shared), prerequisites, 15 offerings, 15 groups, registration periods and forms (all advisor decisions), 30 enrollments with marks, attendance, 5 exams with seats, schedule / exam publications, notifications, one grade correction and two permission changes (the `PermissionChangeLog` rows are placed after the admins, in the Group 4 part, because they need them).
+- Contents: 4 departments, 13 rooms (`Main Hall 2` is a shared exam hall), 7 instructors, 4 TAs (no account), 2 admins, 8 students (Freshman → Senior; Sophomore and Freshman with `DepartmentID` NULL), 13 courses (general, single-department and shared), prerequisites, 17 offerings (4 in the past term), 17 groups, registration periods and forms (all advisor decisions), 36 enrollments with marks (10 in the past term), attendance, 5 exams with seats, schedule / exam publications, notifications, one grade correction and two permission changes (the `PermissionChangeLog` rows are placed after the admins, in the Group 4 part, because they need them).
 - Values taken from the UI wherever it shows them: department heads (CS Rania El-Sayed, IS Amr Nassar, IT Nader Adel, AI Nabil Farouk), instructor departments, ranks and specializations from the college-admin Instructors page, Amr Nassar's office and specialization, Mariam's full profile (birth date and place, address, mobile, guardian, home phone, emergency contact, qualification, enrollment date), and the emergency contacts of Amr Nassar, Sara Adel and Hany Abbas. Other optional columns stay NULL. `LastSignInAt` stays NULL: it is set by the API at sign-in.
 - Plain `INSERT` statements with explicit column lists; `SET IDENTITY_INSERT … ON/OFF` around tables with an `INT` identity key; enum columns as the enum text (`'Active'`, `'Freshman'`, `'LectureHall'`). The whole script runs in one transaction (`SET XACT_ABORT ON`), so an error inserts nothing.
 - `PasswordHash` holds a placeholder: nobody can sign in with test accounts until the API writes real hashes.
 - Run it once on a fresh database after `Update-Database` (SQL Server Object Explorer → right-click `USMS` → New Query → paste → Execute). To run it again: `Drop-Database`, `Update-Database`, run it.
 - When a table changes (column added, renamed, constraint added), the same change must be made in this file in the same Pull Request.
 - Test data is fake: never real national IDs, phone numbers or emails of real people.
+- The test data only fills the database for testing; the API code does not depend on it. It follows every API rule (corrected 1 December 2026, section 9.3 note 4). The team may later replace it with the real courses of the college and its own course-to-department mapping, following the rules in section 9.3, note 4.
 
 ### 8.3 Seed values (agreed, 24 November 2026)
 
@@ -395,7 +399,7 @@ UI changes agreed with this design: multi-select departments in the Add/Edit Cou
 
 ### 9.2 Log tables (added 24 November 2026)
 
-The agreed UI logs two kinds of change, and the 29 tables had nowhere to keep them: a grade corrected after the results were submitted (with a required reason) and every permission switched on or off by the University Admin (the "change log" on the Permissions page). Two tables were added. Rows are only inserted, never updated or deleted.
+The agreed UI logs two kinds of change, and the 29 tables had nowhere to keep them: a grade corrected after the results were published (with a required reason) and every permission switched on or off by the University Admin (the "change log" on the Permissions page). Two tables were added. Rows are only inserted, never updated or deleted.
 
 | Table | Group | Columns |
 |---|---|---|
@@ -411,6 +415,17 @@ Rules for the API:
 
 The inverse collections were added to `Enrollment` (Group 4), `CollegeAdmin` and `UniversityAdmin` (Group 2) and `Permission` (Group 1); the two new DbSets were added to `UsmsDbContext.cs`.
 
+### 9.3 Notes from the final review (1 December 2026)
+
+The ERD files are final and are not changed again. The code follows the ERD tables (section "Tables" of the ERD and section 5 of the Database Design Documentation).
+
+1. **Surrogate keys of weak entities.** In the ERD diagram a weak entity shows its partial key (`CreditLoadRule` → `RuleID`, `ClassSession` → `SessionNumber`, `Exam` → `ExamType`). In the tables each one has a number key (`RuleID`, `SessionID`, `ExamID`), and the owner key plus the partial key is a unique index. This comes from the Database Design Documentation (13 October 2026); the code follows it. For `ClassSession` the number key is required: `GroupID` is NULL for a lecture, and a primary key column cannot be NULL.
+2. **ClassSession numbering (follows the UI).** `SessionNumber` starts at 1 for the lectures of an offering and again at 1 for every group (the student Attendance page shows the Lecture tab and the Section / Lab tab, each from "01", from `sessionNumber` as the API sends it). So the unique index is `(OfferingID, GroupID, SessionNumber)`, as in the ERD tables. The "Key" cell of `ClassSession` in the ERD entity list says `OfferingID + SessionNumber`; read it as `OfferingID + GroupID + SessionNumber`.
+3. **When a grade correction is allowed (follows the ERD).** A College Admin corrects a mark, and a `GradeCorrection` row is inserted (section 9.2), only after the results are published (`ResultStatus = Published`). Before that, the admin returns the results to the instructor (`Returned` with a `ReturnReason`), and the instructor edits the marks.
+4. **Test data rules.** The test data script (8.2) follows every API rule; no API code depends on its rows. Corrected on 1 December 2026: `DepartmentCourse` rows added so IS 301 is also offered to CS, CS 315 and AI 220 also to IS; past-term offerings, groups, forms and passed enrollments added so every current enrollment has its prerequisites passed; the grade correction is dated after the results were published. When the team replaces the data with the real courses, it must keep these rules: every `DepartmentCourse` row links a department and a course of the same college; every Junior / Senior course has at least one row; the instructor of an offering is from one of the course's departments (any college instructor for a general course); a student is enrolled only in courses visible to them (section 9.1) whose prerequisites they passed in an earlier term; keep the column format and the fixed IDs of 8.2, or update every row that refers to them.
+5. **TPT cascade links (accepted exception).** EF creates the inheritance links with `ON DELETE CASCADE`: `Student`, `Staff`, `Admin` → `Person`, and `UniversityAdmin`, `CollegeAdmin` → `Admin`. They only remove the child row together with its parent row. The ERD says nothing about delete behaviour and people are never deleted (only `Status` changes), so this is accepted and not changed. Every other relationship stays `Restrict`.
+6. **Document locations in the repo.** `Team Work/Backend/docs/` holds this file, `API Requirements for Backend.md`, `USMS Database ERD.md` and `Permission parents.md`. The project copies are the master; the repo copies are updated from them.
+
 ---
 
 ## 10. Git workflow
@@ -420,6 +435,12 @@ The inverse collections were added to `Enrollment` (Group 4), `CollegeAdmin` and
 - Before committing, check **Git Changes** / `git status`: no files from `bin/`, `obj/` or `Migrations/`.
 - Never edit `UsmsDbContext.cs` or the `Enums` folder. Never edit another group's files. Any change to a relationship, FK or navigation name is agreed in the team group first.
 - Anyone who had **local, unpushed work** on their group files before 22 November: do not push it. Discard it, pull `main`, and compare against `main` instead (otherwise it conflicts).
+
+### 10.1 API work (from 1 December 2026)
+
+- The API (`USMS.API`) is not split between members. It is built in **one ordered sequence**, in one Claude Code session, by Arwa Ayman: foundation (project, settings, sign-in, shared endpoints) → Student → Instructor → College Admin → University Admin (the build order of section 14).
+- Claude Code never runs a git command (no commit, push, pull, branch or checkout) and never changes `USMS.Data`. Arwa reviews each finished step and pushes it by hand.
+- A progress file in the repo records the finished steps, the decisions taken while building and the next step; Claude Code reads it at the start of every session and updates it at the end.
 
 ---
 
@@ -571,11 +592,13 @@ The full list of endpoints is in `Frontend/API Requirements for Backend.md` (wri
 | Enums | Sent and received as text (`JsonStringEnumConverter`), the same values as the shared enums |
 | Errors | HTTP status plus `{ code, message, fieldErrors? }`; 409 for conflicts |
 | Add / Drop | Removed. `RegistrationPeriod` stays as it is (opens, closes, `ManualOverride`); status Scheduled / Open / Closed is computed. A student removes a course only while registration is Open and `student.registerCourses` is on |
-| Class sessions | Generated by the API when the lecture schedule is published: one `ClassSession` per week for every offering (lecture, `GroupID` NULL) and every group, from the term start to the term end. Re-publishing updates only future sessions; sessions with attendance are never changed |
+| Class sessions | Generated by the API when the lecture schedule is published: one `ClassSession` per week for every offering (lecture, `GroupID` NULL) and every group, from the term start to the term end. `SessionNumber` starts at 1 for the lectures and for every group (section 9.3 note 2). Re-publishing updates only future sessions; sessions with attendance are never changed |
 | Sign-in | One JWT per sign-in, valid 8 hours, no refresh token |
 | Needs attention | Computed by the API and returned as a field of the dashboard response |
 | Contact fields | Only the Contact fields listed in the frontend file are editable through `PUT /api/me/contact`; everything else is read only |
 | New endpoint | `POST /api/college/schedule/offerings` creates a `CourseOffering` in the current term (body: `courseID`, `instructorStaffID`, `lectureDay`, `lectureStart`, `lectureRoomCode`; term and college from the server). 409 if the course is already offered in the term or on a conflict |
 | Permission parents | The permissions endpoint returns `requires` (the parent `permissionKey`, or null) for every permission, from a list in the API code that matches `permissions.ts`. Not stored in the database |
+| Transcript (1 December 2026) | `GET /api/student/transcript` answers 200 even when `student.downloadTranscript` is off: the permission only locks Print / Download in the UI (the download is the browser's print, no server action). A term is sent only when all of the student's courses in it are `Published`; the same rule decides `published` on the Results page (section 9g of the frontend file) |
+| Retaken courses (1 December 2026) | A student may register again only a course they failed (a passed course is never shown again). Results and transcript list every attempt, one row per `Enrollment`, in its own term. Semester and cumulative GPA count every attempt (a failed attempt stays in the GPA; no replacement). Earned hours count passed courses only, so a course is earned once |
 | Build order | Authentication and shared endpoints → Student → Instructor → College Admin → University Admin. Send the Swagger link to the frontend when the first endpoints are ready |
 

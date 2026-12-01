@@ -167,14 +167,19 @@ INSERT INTO [Course] ([CourseID], [CollegeCode], [Code], [Name], [Level], [Credi
 SET IDENTITY_INSERT [Course] OFF;
 
 -- Courses offered to departments. Freshman / Sophomore courses have no rows (general courses).
--- AI 220 and CS 340 are shared; HU 210 is offered to all four departments.
+-- Shared courses: IS 301 (IS, CS), CS 315 (CS, IS), AI 220 (AI, CS, IS), CS 340 (CS, IT);
+-- HU 210 is offered to all four departments. Every enrollment and every instructor below
+-- follows these rows (rules of section 9.1 of the EF Core rules file).
 INSERT INTO [DepartmentCourse] ([DepartmentID], [CourseID]) VALUES
     (2, 1),
+    (1, 1),
     (1, 2),
+    (2, 2),
     (2, 3),
     (2, 5),
     (4, 6),
     (1, 6),
+    (2, 6),
     (2, 7),
     (1, 8),
     (3, 8),
@@ -191,6 +196,8 @@ INSERT INTO [CoursePrerequisite] ([CourseID], [PrerequisiteCourseID]) VALUES
     (6, 13);
 
 -- Past term (1): published results. Current term (2): results still in Draft.
+-- Offerings 14-17 are the past term; they show the prerequisites the current
+-- students have already passed.
 SET IDENTITY_INSERT [CourseOffering] ON;
 INSERT INTO [CourseOffering] ([OfferingID], [CourseID], [TermID], [InstructorStaffID], [LectureDay], [LectureStart], [LectureRoomCode], [ResultStatus], [SubmittedAt], [ReturnReason], [ApprovedByAdminID], [ApprovedAt], [PublishedByAdminID], [PublishedAt]) VALUES
     (1, 1, 2, 2, N'Sun', N'09:00', N'CS-204', N'Draft', NULL, NULL, NULL, NULL, NULL, NULL),
@@ -207,7 +214,9 @@ INSERT INTO [CourseOffering] ([OfferingID], [CourseID], [TermID], [InstructorSta
     (12, 12, 2, 3, N'Tue', N'13:00', N'CS-118', N'Draft', NULL, NULL, NULL, NULL, NULL, NULL),
     (13, 13, 2, 4, N'Wed', N'11:00', N'HU-031', N'Draft', NULL, NULL, NULL, NULL, NULL, NULL),
     (14, 12, 1, 3, N'Tue', N'13:00', N'CS-118', N'Published', N'2026-06-10T12:00:00', NULL, 22, N'2026-06-14T10:00:00', 22, N'2026-06-20T10:00:00'),
-    (15, 13, 1, 4, N'Wed', N'11:00', N'HU-031', N'Published', N'2026-06-11T12:00:00', NULL, 22, N'2026-06-14T10:30:00', 22, N'2026-06-20T10:00:00');
+    (15, 13, 1, 4, N'Wed', N'11:00', N'HU-031', N'Published', N'2026-06-11T12:00:00', NULL, 22, N'2026-06-14T10:30:00', 22, N'2026-06-20T10:00:00'),
+    (16, 1, 1, 2, N'Sun', N'09:00', N'CS-204', N'Published', N'2026-06-10T13:00:00', NULL, 22, N'2026-06-14T11:00:00', 22, N'2026-06-20T10:00:00'),
+    (17, 10, 1, 3, N'Sat', N'12:00', N'CS-118', N'Published', N'2026-06-09T12:00:00', NULL, 22, N'2026-06-14T09:30:00', 22, N'2026-06-20T10:00:00');
 SET IDENTITY_INSERT [CourseOffering] OFF;
 
 SET IDENTITY_INSERT [ClassGroup] ON;
@@ -226,7 +235,9 @@ INSERT INTO [ClassGroup] ([GroupID], [OfferingID], [GroupNumber], [GroupType], [
     (12, 8, 1, N'Lab', 12, N'Mon', N'13:00', N'CS-Lab 2', 30),
     (13, 10, 1, N'Lab', 14, N'Sun', N'09:00', N'CS-Lab 1', 30),
     (14, 12, 1, N'Lab', 14, N'Thu', N'09:00', N'CS-Lab 2', 30),
-    (15, 14, 1, N'Lab', 14, N'Thu', N'09:00', N'CS-Lab 2', 30);
+    (15, 14, 1, N'Lab', 14, N'Thu', N'09:00', N'CS-Lab 2', 30),
+    (16, 16, 1, N'Section', 11, N'Mon', N'13:00', N'CS-220', 40),
+    (17, 17, 1, N'Lab', 12, N'Sun', N'13:00', N'CS-Lab 1', 30);
 SET IDENTITY_INSERT [ClassGroup] OFF;
 
 INSERT INTO [SchedulePublication] ([CollegeCode], [TermID], [Level], [Status], [PublishedAt]) VALUES
@@ -254,7 +265,12 @@ INSERT INTO [RegistrationForm] ([FormID], [StudentID], [TermID], [SavedAt], [Adv
     (7, 107, 2, N'2026-10-05T10:00:00', 3, N'AwaitingSignature', NULL, NULL),
     (8, 108, 2, N'2026-10-01T10:00:00', 2, N'Approved', NULL, N'2026-10-02T12:00:00'),
     (9, 101, 1, N'2026-02-10T10:00:00', 2, N'Approved', NULL, N'2026-02-12T10:00:00'),
-    (10, 102, 1, N'2026-02-10T11:00:00', 2, N'Approved', NULL, N'2026-02-12T10:30:00');
+    (10, 102, 1, N'2026-02-10T11:00:00', 2, N'Approved', NULL, N'2026-02-12T10:30:00'),
+    (11, 103, 1, N'2026-02-10T12:00:00', 3, N'Approved', NULL, N'2026-02-12T11:00:00'),
+    (12, 104, 1, N'2026-02-10T13:00:00', 2, N'Approved', NULL, N'2026-02-12T11:30:00'),
+    (13, 105, 1, N'2026-02-11T10:00:00', 3, N'Approved', NULL, N'2026-02-12T12:00:00'),
+    (14, 106, 1, N'2026-02-11T11:00:00', 3, N'Approved', NULL, N'2026-02-12T12:15:00'),
+    (15, 108, 1, N'2026-02-11T12:00:00', 2, N'Approved', NULL, N'2026-02-12T12:30:00');
 SET IDENTITY_INSERT [RegistrationForm] OFF;
 
 SET IDENTITY_INSERT [Enrollment] ON;
@@ -288,10 +304,19 @@ INSERT INTO [Enrollment] ([EnrollmentID], [StudentID], [OfferingID], [GroupID], 
     (27, 101, 14, 15, N'2026-02-10T10:00:00', 10, 18, 27, 9, 25),
     (28, 101, 15, NULL, N'2026-02-10T10:00:00', 9, 17, 25, 8, 25),
     (29, 102, 14, 15, N'2026-02-10T10:00:00', 10, 19, 28, 10, 27),
-    (30, 102, 15, NULL, N'2026-02-10T10:00:00', 10, 18, 26, 9, 26);
+    (30, 102, 15, NULL, N'2026-02-10T10:00:00', 10, 18, 26, 9, 26),
+    (31, 103, 14, 15, N'2026-02-10T12:00:00', 9, 16, 24, 8, 23),
+    (32, 104, 14, 15, N'2026-02-10T13:00:00', 8, 14, 20, 7, 19),
+    (33, 103, 15, NULL, N'2026-02-10T12:00:00', 9, 15, 22, 8, 21),
+    (34, 108, 16, 16, N'2026-02-11T12:00:00', 10, 18, 26, 9, 25),
+    (35, 105, 17, 17, N'2026-02-11T10:00:00', 9, 17, 24, 8, 22),
+    (36, 106, 17, 17, N'2026-02-11T11:00:00', 10, 18, 27, 9, 26);
 SET IDENTITY_INSERT [Enrollment] OFF;
 
--- Enrollments 27-30 are the past term (published). Total = sum of the five marks.
+-- Enrollments 27-36 are the past term (published, all passed). Total = sum of the five marks.
+-- They cover every prerequisite of the current enrollments:
+--   CS 210 (for IS 301, CS 315): 101, 102, 103, 104 · MTH 201 (for AI 220): 101, 103
+--   IS 301 (for IS 410): 108 · CS 101 (for CS 210): 105, 106
 
 SET IDENTITY_INSERT [Notification] ON;
 INSERT INTO [Notification] ([NotificationID], [LoginID], [Title], [Body], [IsRead], [CreatedAt]) VALUES
@@ -301,10 +326,10 @@ INSERT INTO [Notification] ([NotificationID], [LoginID], [Title], [Body], [IsRea
     (4, N'INS-0048', N'Grades pending', N'12 grade entries are not yet submitted.', 0, N'2026-11-20T08:00:00');
 SET IDENTITY_INSERT [Notification] OFF;
 
--- GradeCorrection: one correction after the past-term results were submitted.
+-- GradeCorrection: one correction after the past-term results were published (20 June).
 SET IDENTITY_INSERT [GradeCorrection] ON;
 INSERT INTO [GradeCorrection] ([CorrectionID], [EnrollmentID], [CorrectedByAdminID], [Component], [OldMark], [NewMark], [Reason], [CorrectedAt]) VALUES
-    (1, 29, 22, N'Final', 25, 27, N'Exam paper re-marked: question 4 was not counted.', N'2026-06-18T11:00:00');
+    (1, 29, 22, N'Final', 25, 27, N'Exam paper re-marked: question 4 was not counted.', N'2026-06-22T11:00:00');
 SET IDENTITY_INSERT [GradeCorrection] OFF;
 
 -- PermissionChangeLog (Group 1 table; placed here because it needs the admins).
