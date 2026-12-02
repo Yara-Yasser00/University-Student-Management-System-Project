@@ -109,9 +109,11 @@ public class StudentContextService
         _user = user;
     }
 
-    public async Task<StudentInfo> GetAsync()
+    // The signed-in student.
+    public Task<StudentInfo> GetAsync() => GetByIdAsync(_user.PersonID);
+
+    public async Task<StudentInfo> GetByIdAsync(int id)
     {
-        var id = _user.PersonID;
         return await _db.Students.AsNoTracking()
             .Where(s => s.PersonID == id)
             .Select(s => new StudentInfo

@@ -116,9 +116,15 @@ builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<CreditLimitService>();
 builder.Services.AddScoped<RegistrationPeriodService>();
 builder.Services.AddScoped<SchedulePublicationService>();
+builder.Services.AddScoped<ClassSessionGenerator>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentContextService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentRegistrationService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentPagesService>();
+builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorContextService>();
+builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorAdvisingService>();
+builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorPagesService>();
+builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorAttendanceService>();
+builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorGradebookService>();
 
 // ---------- Swagger (Development only), with the Authorize button ----------
 builder.Services.AddEndpointsApiExplorer();

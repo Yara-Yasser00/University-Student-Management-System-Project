@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using USMS.Data;
+using USMS.API.Services.Shared;
 using USMS.Data.Entities;
+using USMS.Data.Enums;
 
 namespace USMS.API.Infrastructure;
 
 // Development startup:
 //   a. Database.Migrate()
 //   b. If the Department table is empty, run TestData/test-data.sql
+//   then: class sessions for the current term (lectures and groups with no session yet)
 //   c. Hash DevSeed:TestPassword into every account whose PasswordHash is the placeholder
 public static class DevelopmentStartup
 {
@@ -37,6 +40,30 @@ public static class DevelopmentStartup
             var sql = await File.ReadAllTextAsync(path);
             await db.Database.ExecuteSqlRawAsync(sql);
             logger.LogInformation("Test data inserted from {Path}.", path);
+        }
+
+        // Class sessions of the current term, for the offerings whose level schedule is visible
+        // (Published or UnpublishedChanges). Only a lecture or group with no session yet is filled,
+        // so the sessions of the test data (and their attendance) are kept as they are.
+        var term = await db.AcademicTerms.AsNoTracking().FirstOrDefaultAsync(t => t.IsCurrent);
+        if (term is not null)
+        {
+            var visible = new[] { PublicationStatus.Published, PublicationStatus.UnpublishedChanges };
+            var offeringIds = await db.CourseOfferings.AsNoTracking()
+                .Where(o => o.TermID == term.TermID
+                            && db.SchedulePublications.Any(p => p.CollegeCode == o.Course.CollegeCode
+                                                                && p.TermID == term.TermID
+                                                                && p.Level == o.Course.Level
+                                                                && visible.Contains(p.Status)))
+                .Select(o => o.OfferingID)
+                .ToListAsync();
+
+            var generator = services.GetRequiredService<ClassSessionGenerator>();
+            var created = 0;
+            foreach (var id in offeringIds)
+                created += await generator.GenerateAsync(id, onlyEmptySeries: true);
+            if (created > 0)
+                logger.LogInformation("Class sessions created: {Count}.", created);
         }
 
         // c. Test passwords.

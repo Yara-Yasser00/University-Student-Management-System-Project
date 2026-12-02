@@ -377,8 +377,11 @@ public class StudentRegistrationService
     // ---------- GET /api/student/registration-form ----------
 
     public async Task<RegistrationFormDto> GetFormAsync()
+        => await BuildFormAsync(await _students.GetAsync(), null);
+
+    // Also used by the advisor's review pop-up (9j); there "advisor" is the signed-in instructor.
+    public async Task<RegistrationFormDto> BuildFormAsync(StudentInfo student, AdvisorContactDto? advisorOverride)
     {
-        var student = await _students.GetAsync();
         var term = await _terms.GetCurrentAsync();
         var record = await _records.GetAsync(student.StudentID);
         var limit = await _creditLimits.GetAsync(student.CollegeCode, record.CumulativeGPA);
@@ -399,9 +402,9 @@ public class StudentRegistrationService
                 // Head of Department only when the student has a department.
                 HeadOfDepartmentName = student.DepartmentID is null ? null : student.HeadOfDepartmentName
             },
-            Advisor = student.AdvisorName is null
+            Advisor = advisorOverride ?? (student.AdvisorName is null
                 ? null
-                : new AdvisorContactDto { Name = student.AdvisorName, Email = student.AdvisorEmail ?? "" },
+                : new AdvisorContactDto { Name = student.AdvisorName, Email = student.AdvisorEmail ?? "" }),
             CumulativeGPA = record.CumulativeGPA,
             AllowedHours = limit.Max,
             RegisteredHours = enrollments.Sum(e => e.CreditHours),

@@ -9,6 +9,15 @@ public static class AcademicRules
     public const decimal PassMark = 60m;               // total 60 or more passes
     public const int GoodAttendancePercent = 85;        // "Good" from 85 (constant, rules 14)
     public const int GroupMeetingHours = 2;             // a Section / Lab lasts 2 hours (9f)
+    public const int LowAttendancePercent = 80;         // advisor pulse: attendance below 80 (9i, rules 14)
+    public const decimal LowGpa = 2.50m;                // advisor pulse: cumulative GPA below 2.50 (9i, rules 14)
+
+    // Grade components and their limits (rules 14, 9m): Attendance 10, Practical 20, Midterm 30, Oral 10, Final 30.
+    public const decimal MaxAttendanceMark = 10m;
+    public const decimal MaxPracticalMark = 20m;
+    public const decimal MaxMidtermMark = 30m;
+    public const decimal MaxOralMark = 10m;
+    public const decimal MaxFinalMark = 30m;
 
     // Rounded half up (84.5 gives 85).
     public static int RoundPercent(int part, int whole)
