@@ -7,7 +7,7 @@ using USMS.Data.Enums;
 namespace USMS.API.Services.Shared;
 
 // GET /api/me/profile and PUT /api/me/contact for the four roles
-// (API file 9c student, 9i instructor; admin file 9o College Admin, 9t University Admin).
+// (9c student, 9i instructor, 9o College Admin, 9t University Admin).
 public class ProfileService
 {
     private readonly UsmsDbContext _db;

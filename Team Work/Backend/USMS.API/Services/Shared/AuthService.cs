@@ -8,7 +8,7 @@ using USMS.Data.Enums;
 
 namespace USMS.API.Services.Shared;
 
-// Sign-in (API file section 2 and 9k, rules file section 14 "Sign-in errors").
+// Sign-in (sections 2 and 9k, rules 14 "Sign-in errors").
 public class AuthService
 {
     private const string InvalidCredentialsMessage = "The login ID or password is incorrect.";

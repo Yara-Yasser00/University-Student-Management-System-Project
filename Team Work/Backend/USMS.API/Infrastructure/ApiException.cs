@@ -21,7 +21,7 @@ public class ApiException : Exception
         Extra = extra;
     }
 
-    // Common errors (codes agreed in the API files, section 1 and 9b).
+    // Common errors (codes of sections 1 and 9b).
     public static ApiException NotFound(string message = "The requested item was not found.")
         => new(StatusCodes.Status404NotFound, ErrorCodes.NotFound, message);
 

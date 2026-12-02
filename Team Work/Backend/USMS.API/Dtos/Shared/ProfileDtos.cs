@@ -11,7 +11,7 @@ namespace USMS.API.Dtos.Shared;
 [JsonDerivedType(typeof(UniversityAdminProfileDto))]
 public abstract class ProfileDto
 {
-    // Negative order: the common fields are written first, as in the API file shapes.
+    // Negative order: the common fields are written first, as in the shapes of 9c, 9i, 9o and 9t.
     [JsonPropertyOrder(-5)] public UserRole Role { get; set; }
     [JsonPropertyOrder(-4)] public string LoginID { get; set; } = null!;
     [JsonPropertyOrder(-3)] public string NameEn { get; set; } = null!;

@@ -5,7 +5,7 @@ using USMS.Data.Entities;
 
 namespace USMS.API.Infrastructure;
 
-// Development startup (agreed):
+// Development startup:
 //   a. Database.Migrate()
 //   b. If the Department table is empty, run TestData/test-data.sql
 //   c. Hash DevSeed:TestPassword into every account whose PasswordHash is the placeholder

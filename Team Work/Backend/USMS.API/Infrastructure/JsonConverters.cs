@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace USMS.API.Infrastructure;
 
-// Date and time formats of section 1 of the API file:
+// Date and time formats of section 1:
 // DateTime as ISO 8601 UTC (2026-10-04T09:30:00Z), DateOnly as 2026-10-04, TimeOnly as 09:30:00.
 // DateTime values in the database are stored in UTC (read back with Kind = Unspecified).
 

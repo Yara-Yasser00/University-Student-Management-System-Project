@@ -1,6 +1,6 @@
 namespace USMS.API.Infrastructure;
 
-// Cairo time helper. Every "today", "now", "isNow" and "completed" rule of the API files
+// Cairo time helper. Every "today", "now", "isNow" and "completed" rule
 // is computed in Cairo time on the server; DateTime values are stored and sent in UTC.
 public static class CairoTime
 {

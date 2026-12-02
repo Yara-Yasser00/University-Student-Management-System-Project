@@ -1,6 +1,6 @@
 namespace USMS.API.Services.Shared;
 
-// Parent of each permission (docs/Permission parents.md, from permissions.ts of the prototype).
+// Parent of each permission (rules 14 "Permission parents").
 // The Permission table has no column for this link, so it lives in code.
 // Every permission not listed here has no parent (requires: null).
 public static class PermissionParents

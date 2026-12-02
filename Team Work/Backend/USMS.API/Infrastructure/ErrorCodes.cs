@@ -1,6 +1,6 @@
 namespace USMS.API.Infrastructure;
 
-// Error codes sent in the "code" field (API Requirements, sections 1, 9b, 9k, 9n, 9w).
+// Error codes sent in the "code" field (sections 1, 9b, 9k, 9n, 9w).
 public static class ErrorCodes
 {
     public const string ValidationError = "validation_error";       // 400
@@ -14,5 +14,5 @@ public static class ErrorCodes
     public const string AccountInactive = "account_inactive";      // 403
     public const string NotFound = "not_found";                    // 404
     public const string Conflict = "conflict";                     // 409
-    public const string ServerError = "server_error";              // 500 (not in the API files; unexpected errors only)
+    public const string ServerError = "server_error";              // 500 (unexpected errors only)
 }

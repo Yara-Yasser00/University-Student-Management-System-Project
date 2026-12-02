@@ -36,7 +36,7 @@ public class CollegeLookupDto
     public string NameEn { get; set; } = null!;
 }
 
-// GET /api/lookups/departments?collegeCode= (section 7; fields not fixed by the API file).
+// GET /api/lookups/departments?collegeCode= (section 7).
 public class DepartmentLookupDto
 {
     public int DepartmentID { get; set; }
@@ -45,7 +45,7 @@ public class DepartmentLookupDto
     public string Name { get; set; } = null!;
 }
 
-// GET /api/lookups/rooms (section 7; fields not fixed by the API file, ERD column names).
+// GET /api/lookups/rooms (section 7; ERD column names).
 public class RoomLookupDto
 {
     public string RoomCode { get; set; } = null!;

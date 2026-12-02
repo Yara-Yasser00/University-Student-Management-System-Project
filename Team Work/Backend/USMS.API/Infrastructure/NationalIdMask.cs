@@ -1,6 +1,6 @@
 namespace USMS.API.Infrastructure;
 
-// The API never sends the real National ID (API file 9c): nine dots and the last four digits.
+// The API never sends the real National ID (9c): nine dots and the last four digits.
 public static class NationalIdMask
 {
     public static string Mask(string nationalId)

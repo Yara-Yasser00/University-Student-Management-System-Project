@@ -12,7 +12,7 @@ public static class Roles
     public const string UniversityAdmin = nameof(UserRole.UniversityAdmin);
 }
 
-// Claim names in the JWT (agreed: personID, loginID, role, collegeCode).
+// Claim names in the JWT: personID, loginID, role, collegeCode.
 public static class ClaimNames
 {
     public const string PersonId = "personID";

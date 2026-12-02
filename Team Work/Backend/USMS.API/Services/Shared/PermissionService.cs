@@ -7,7 +7,7 @@ using USMS.Data.Enums;
 
 namespace USMS.API.Services.Shared;
 
-// Permission rule (agreed): a permission is on when IsEnabled or IsLocked.
+// Permission rule (rules 14): a permission is on when IsEnabled or IsLocked.
 // A child permission is off when its parent is off (PermissionParents).
 public class PermissionService
 {
