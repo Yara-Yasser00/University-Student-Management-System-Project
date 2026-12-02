@@ -117,6 +117,7 @@ builder.Services.AddScoped<CreditLimitService>();
 builder.Services.AddScoped<RegistrationPeriodService>();
 builder.Services.AddScoped<SchedulePublicationService>();
 builder.Services.AddScoped<ClassSessionGenerator>();
+builder.Services.AddScoped<ExamConflictService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentContextService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentRegistrationService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentPagesService>();
@@ -125,6 +126,11 @@ builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorAdvisingServi
 builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorPagesService>();
 builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorAttendanceService>();
 builder.Services.AddScoped<USMS.API.Services.Instructors.InstructorGradebookService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeDashboardService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeStudentService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeInstructorService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeDepartmentService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeCourseService>();
 
 // ---------- Swagger (Development only), with the Authorize button ----------
 builder.Services.AddEndpointsApiExplorer();
