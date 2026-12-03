@@ -68,6 +68,7 @@ public class CollegeRecordDto
     public string NameAr { get; set; } = null!;
     public short EstablishedYear { get; set; }
     public EntityStatus Status { get; set; }
+    public int? DeanStaffID { get; set; }
     public string? DeanName { get; set; }
     public CollegeAdminCardDto? Admin { get; set; }
     public CollegeRecordMetricsDto Metrics { get; set; } = null!;

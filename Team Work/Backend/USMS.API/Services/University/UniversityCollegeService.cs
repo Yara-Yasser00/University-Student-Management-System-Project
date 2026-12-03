@@ -212,7 +212,7 @@ public class UniversityCollegeService
             .Where(x => x.CollegeCode == collegeCode)
             .Select(x => new
             {
-                x.CollegeCode, x.NameEn, x.NameAr, x.EstablishedYear, x.Status,
+                x.CollegeCode, x.NameEn, x.NameAr, x.EstablishedYear, x.Status, x.DeanStaffID,
                 DeanName = x.DeanStaff != null ? x.DeanStaff.NameEn : null
             })
             .FirstOrDefaultAsync() ?? throw ApiException.NotFound("College not found.");
@@ -245,7 +245,7 @@ public class UniversityCollegeService
         return new CollegeRecordDto
         {
             CollegeCode = c.CollegeCode, NameEn = c.NameEn, NameAr = c.NameAr, EstablishedYear = c.EstablishedYear,
-            Status = c.Status, DeanName = c.DeanName, Admin = admin,
+            Status = c.Status, DeanStaffID = c.DeanStaffID, DeanName = c.DeanName, Admin = admin,
             Metrics = new CollegeRecordMetricsDto
             {
                 Students = counts.Students, Instructors = counts.Instructors, Courses = counts.Courses, Departments = counts.Departments
