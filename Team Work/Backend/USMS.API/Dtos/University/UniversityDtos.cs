@@ -312,3 +312,24 @@ public class ChangeLogItemDto
     public string PermissionLabel { get; set; } = null!;
     public bool NewIsEnabled { get; set; }
 }
+
+// ---------- 9w Add pop-ups (University Admin) ----------
+public class CollegeAdminCreateRequest : CollegeAdminUpdateRequest
+{
+    public string? NationalID { get; set; }
+}
+
+public class CollegeAdminCreatedDto : CollegeAdminRecordDto
+{
+    [System.Text.Json.Serialization.JsonPropertyOrder(1000)] // sent last, once, in the 201 answer only
+    public string TemporaryPassword { get; set; } = null!;
+}
+
+public class CollegeCreateRequest
+{
+    public string? CollegeCode { get; set; }
+    public string? NameEn { get; set; }
+    public string? NameAr { get; set; }
+    public int? EstablishedYear { get; set; }
+    public int? AdminID { get; set; }
+}

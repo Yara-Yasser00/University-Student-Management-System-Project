@@ -28,6 +28,8 @@ public class ScheduleCourseDto
     public string CourseName { get; set; } = null!;
     public byte CreditHours { get; set; }
     public ActivityType ActivityType { get; set; }
+    // Departments the course is offered to; empty = general course.
+    public List<int> DepartmentIDs { get; set; } = new();
     public ScheduleOfferingDto? Offering { get; set; }
 }
 

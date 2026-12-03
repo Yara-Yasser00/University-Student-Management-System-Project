@@ -451,3 +451,26 @@ public class CourseSaveRequest
     public int? PrerequisiteCourseID { get; set; }
     public List<int>? DepartmentIDs { get; set; }
 }
+
+// ---------- 9w Add pop-ups (College Admin) ----------
+public class StudentCreateRequest : StudentUpdateRequest
+{
+    public string? NationalID { get; set; }
+}
+
+public class StudentCreatedDto : StudentRecordDto
+{
+    [System.Text.Json.Serialization.JsonPropertyOrder(1000)] // sent last, once, in the 201 answer only
+    public string TemporaryPassword { get; set; } = null!;
+}
+
+public class InstructorCreateRequest : InstructorUpdateRequest
+{
+    public string? NationalID { get; set; }
+}
+
+public class InstructorCreatedDto : InstructorRecordDto
+{
+    [System.Text.Json.Serialization.JsonPropertyOrder(1000)] // sent last, once, in the 201 answer only
+    public string TemporaryPassword { get; set; } = null!;
+}

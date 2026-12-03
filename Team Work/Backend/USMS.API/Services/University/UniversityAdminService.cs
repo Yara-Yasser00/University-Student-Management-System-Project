@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using USMS.API.Services.Shared;
 using USMS.API.Dtos.Universities;
 using USMS.API.Infrastructure;
 using USMS.Data;
@@ -15,8 +17,15 @@ public class UniversityAdminService
     private const int RecentActivityCount = 5;
 
     private readonly UsmsDbContext _db;
+    private readonly NewPersonService _newPeople;
+    private readonly IPasswordHasher<UserAccount> _hasher;
 
-    public UniversityAdminService(UsmsDbContext db) => _db = db;
+    public UniversityAdminService(UsmsDbContext db, NewPersonService newPeople, IPasswordHasher<UserAccount> hasher)
+    {
+        _db = db;
+        _newPeople = newPeople;
+        _hasher = hasher;
+    }
 
     // ---------- GET /api/university/college-admins ----------
     // search: name, login ID or email; collegeCode; status; sorted by loginID.
@@ -53,7 +62,9 @@ public class UniversityAdminService
 
     // ---------- GET /api/university/college-admins/{adminID} ----------
 
-    public async Task<CollegeAdminRecordDto> GetAsync(int adminId)
+    public Task<CollegeAdminRecordDto> GetAsync(int adminId) => GetAsync<CollegeAdminRecordDto>(adminId);
+
+    private async Task<T> GetAsync<T>(int adminId) where T : CollegeAdminRecordDto, new()
     {
         var a = await _db.CollegeAdmins.AsNoTracking()
             .Where(x => x.PersonID == adminId)
@@ -90,7 +101,7 @@ public class UniversityAdminService
             .Select(c => new ActivityItemDto { Type = "GradeCorrected", CourseCode = c.Enrollment.Offering.Course.Code, OccurredAt = c.CorrectedAt })
             .ToListAsync();
 
-        return new CollegeAdminRecordDto
+        return new T
         {
             AdminID = a.PersonID, LoginID = a.LoginID, NameEn = a.NameEn, NameAr = a.NameAr, Email = a.Email, Mobile = a.Mobile,
             Status = a.IsActive && a.AccountStatus == EntityStatus.Active ? EntityStatus.Active : EntityStatus.Inactive,
@@ -139,6 +150,52 @@ public class UniversityAdminService
         }
         await _db.SaveChangesAsync();
         return await GetAsync(adminId);
+    }
+
+    // ---------- POST /api/university/college-admins (9w final body) ----------
+    // { nameEn, nameAr, nationalID, mobile, collegeCode }. AssignedAt today, IsActive true, account Active;
+    // DateOfBirth and Gender from the National ID, Nationality "Egyptian"; email built from the name,
+    // loginID ADM-<collegeCode>-NNN and temporary password (Q2, Q3, Q4). 409 college_has_admin.
+
+    public async Task<CollegeAdminCreatedDto> CreateAsync(CollegeAdminCreateRequest body)
+    {
+        var v = new FieldValidator();
+        var nameEn = v.Required(body.NameEn, "nameEn", NameMobileMessage, 150);
+        var mobile = v.Required(body.Mobile, "mobile", NameMobileMessage, 20);
+        var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
+        var nid = NewPersonService.ParseNationalId(body.NationalID, v);
+        var collegeCode = body.CollegeCode?.Trim();
+        if (string.IsNullOrEmpty(collegeCode) || !await _db.Colleges.AnyAsync(c => c.CollegeCode == collegeCode))
+            v.Add("collegeCode", "Choose a college.");
+        v.ThrowIfAny();
+
+        await EnsureNoOtherActiveAdminAsync(collegeCode!, 0);
+        await _newPeople.EnsureNationalIdFreeAsync(nid!.NationalID);
+
+        var password = NewPersonService.NewTemporaryPassword();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        var admin = new CollegeAdmin
+        {
+            NameEn = nameEn!, NameAr = nameAr!, Mobile = mobile!, NationalID = nid.NationalID,
+            DateOfBirth = nid.DateOfBirth, Gender = nid.Gender, Nationality = NewPersonService.Nationality,
+            AdminType = AdminType.College, CollegeCode = collegeCode!, IsActive = true, AssignedAt = CairoTime.Today
+        };
+        var account = new UserAccount
+        {
+            LoginID = await _newPeople.NextLoginIdAsync(NewPersonService.CollegeAdminPrefix(collegeCode!), 3),
+            Email = await _newPeople.GenerateEmailAsync(nameEn!),
+            Role = UserRole.CollegeAdmin, Status = EntityStatus.Active, CreatedAt = DateTime.UtcNow
+        };
+        account.PasswordHash = _hasher.HashPassword(account, password);
+        admin.UserAccount = account;
+        _db.CollegeAdmins.Add(admin);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        var created = await GetAsync<CollegeAdminCreatedDto>(admin.PersonID);
+        created.TemporaryPassword = password;
+        return created;
     }
 
     // ---------- POST .../deactivate and .../activate ----------

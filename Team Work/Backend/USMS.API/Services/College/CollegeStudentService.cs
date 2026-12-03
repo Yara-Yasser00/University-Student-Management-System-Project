@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using USMS.API.Dtos.Colleges;
 using USMS.API.Infrastructure;
 using USMS.API.Services.Shared;
 using USMS.Data;
+using USMS.Data.Entities;
 using USMS.Data.Enums;
 
 namespace USMS.API.Services.Colleges;
@@ -18,15 +20,20 @@ public class CollegeStudentService
     private readonly TermService _terms;
     private readonly AcademicRecordService _records;
     private readonly PermissionService _permissions;
+    private readonly NewPersonService _newPeople;
+    private readonly IPasswordHasher<UserAccount> _hasher;
 
     public CollegeStudentService(UsmsDbContext db, ICurrentUser user, TermService terms,
-        AcademicRecordService records, PermissionService permissions)
+        AcademicRecordService records, PermissionService permissions, NewPersonService newPeople,
+        IPasswordHasher<UserAccount> hasher)
     {
         _db = db;
         _user = user;
         _terms = terms;
         _records = records;
         _permissions = permissions;
+        _newPeople = newPeople;
+        _hasher = hasher;
     }
 
     // ---------- GET /api/college/students ----------
@@ -84,7 +91,9 @@ public class CollegeStudentService
 
     // ---------- GET /api/college/students/{studentID} ----------
 
-    public async Task<StudentRecordDto> GetAsync(int studentId)
+    public Task<StudentRecordDto> GetAsync(int studentId) => GetAsync<StudentRecordDto>(studentId);
+
+    private async Task<T> GetAsync<T>(int studentId) where T : StudentRecordDto, new()
     {
         var code = _user.RequiredCollegeCode;
         var term = await _terms.GetCurrentAsync();
@@ -114,7 +123,7 @@ public class CollegeStudentService
             })
             .ToListAsync();
 
-        return new StudentRecordDto
+        return new T
         {
             StudentID = s.PersonID, LoginID = s.LoginID, NameEn = s.NameEn, NameAr = s.NameAr, Email = s.Email,
             Mobile = s.Mobile, Gender = s.Gender, Nationality = s.Nationality, DateOfBirth = s.DateOfBirth,
@@ -147,15 +156,92 @@ public class CollegeStudentService
                       ?? throw ApiException.NotFound("Student not found.");
 
         var v = new FieldValidator();
-        var nameEn = v.Required(body.NameEn, "nameEn", NameMessage, 150);
-        var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
-        var mobile = v.Required(body.Mobile, "mobile", "Mobile is required.", 20);
-        var guardianName = v.Required(body.GuardianName, "guardianName", "Guardian name is required.", 150);
-        var guardianOccupation = v.Optional(body.GuardianOccupation, "guardianOccupation", 100);
-        var guardianMobile = v.Required(body.GuardianMobile, "guardianMobile", "Guardian mobile is required.", 20);
-        var city = v.Required(body.City, "city", "City is required.", 50);
-        var certificateType = v.Required(body.CertificateType, "certificateType", "Certificate type is required.", 50);
-        var schoolName = v.Required(body.SchoolName, "schoolName", "School name is required.", 150);
+        var f = ReadFields(body, v);
+
+        // Permissions: compare with the stored values.
+        var advisorChanged = body.AdvisorStaffID != student.AdvisorStaffID;
+        var otherChanged = f.NameEn != student.NameEn || f.NameAr != student.NameAr || f.Mobile != student.Mobile
+                           || body.DepartmentID != student.DepartmentID || body.Level != student.Level
+                           || f.GuardianName != student.GuardianName || f.GuardianOccupation != student.GuardianOccupation
+                           || f.GuardianMobile != student.GuardianMobile || f.City != student.City
+                           || f.CertificateType != student.CertificateType || f.SchoolName != student.SchoolName
+                           || body.GraduationYear != student.GraduationYear || body.PreviousScore != student.PreviousScore;
+        if (advisorChanged) await _permissions.EnsureOnAsync("college.assignAdvisors");
+        if (otherChanged || !advisorChanged) await _permissions.EnsureOnAsync("college.manageStudents");
+
+        await CheckDepartmentAndAdvisorAsync(body, code, student.DepartmentID, v);
+        v.ThrowIfAny();
+
+        Apply(student, body, f);
+        await _db.SaveChangesAsync();
+
+        return await GetAsync(studentId);
+    }
+
+    // ---------- POST /api/college/students (9w final body, Q2, Q3, Q4) ----------
+    // college.manageStudents, and college.assignAdvisors when an advisor is sent, before the field checks.
+    // DateOfBirth and Gender from the National ID, Nationality "Egyptian", EnrollmentDate today,
+    // AcademicStatus Continuing, account Active, email built from the name, loginID and temporary password.
+
+    public async Task<StudentCreatedDto> CreateAsync(StudentCreateRequest body)
+    {
+        var code = _user.RequiredCollegeCode;
+        await _permissions.EnsureOnAsync("college.manageStudents");
+        if (body.AdvisorStaffID is not null) await _permissions.EnsureOnAsync("college.assignAdvisors");
+
+        var v = new FieldValidator();
+        var f = ReadFields(body, v);
+        var nid = NewPersonService.ParseNationalId(body.NationalID, v);
+        await CheckDepartmentAndAdvisorAsync(body, code, null, v);
+        v.ThrowIfAny();
+        await _newPeople.EnsureNationalIdFreeAsync(nid!.NationalID);
+
+        var today = CairoTime.Today;
+        var password = NewPersonService.NewTemporaryPassword();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        var student = new Student
+        {
+            NationalID = nid.NationalID, DateOfBirth = nid.DateOfBirth, Gender = nid.Gender,
+            Nationality = NewPersonService.Nationality, CollegeCode = code,
+            EnrollmentDate = today, AcademicStatus = AcademicStatus.Continuing
+        };
+        Apply(student, body, f);
+
+        var account = new UserAccount
+        {
+            LoginID = await _newPeople.NextLoginIdAsync(NewPersonService.StudentPrefix(today.Year), 4),
+            Email = await _newPeople.GenerateEmailAsync(f.NameEn!),
+            Role = UserRole.Student, Status = EntityStatus.Active, CreatedAt = DateTime.UtcNow
+        };
+        account.PasswordHash = _hasher.HashPassword(account, password);
+        student.UserAccount = account;
+        _db.Students.Add(student);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        var created = await GetAsync<StudentCreatedDto>(student.PersonID);
+        created.TemporaryPassword = password;
+        return created;
+    }
+
+    // ---------- Field rules shared by POST and PUT ----------
+
+    private record StudentFields(string? NameEn, string? NameAr, string? Mobile, string? GuardianName,
+        string? GuardianOccupation, string? GuardianMobile, string? City, string? CertificateType, string? SchoolName);
+
+    private static StudentFields ReadFields(StudentUpdateRequest body, FieldValidator v)
+    {
+        var f = new StudentFields(
+            v.Required(body.NameEn, "nameEn", NameMessage, 150),
+            v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150),
+            v.Required(body.Mobile, "mobile", "Mobile is required.", 20),
+            v.Required(body.GuardianName, "guardianName", "Guardian name is required.", 150),
+            v.Optional(body.GuardianOccupation, "guardianOccupation", 100),
+            v.Required(body.GuardianMobile, "guardianMobile", "Guardian mobile is required.", 20),
+            v.Required(body.City, "city", "City is required.", 50),
+            v.Required(body.CertificateType, "certificateType", "Certificate type is required.", 50),
+            v.Required(body.SchoolName, "schoolName", "School name is required.", 150));
         if (body.Level is null) v.Add("level", "Level is required.");
         if (body.GraduationYear is null) v.Add("graduationYear", "Graduation year is required.");
         else if (body.GraduationYear < 1950 || body.GraduationYear > CairoTime.Today.Year)
@@ -163,19 +249,13 @@ public class CollegeStudentService
         if (body.PreviousScore is null) v.Add("previousScore", "Previous score is required.");
         else if (body.PreviousScore < 0 || body.PreviousScore > 100 || decimal.Round(body.PreviousScore.Value, 2) != body.PreviousScore)
             v.Add("previousScore", "The score is a percentage from 0 to 100 with at most two decimals.");
+        return f;
+    }
 
-        // Permissions: compare with the stored values.
-        var advisorChanged = body.AdvisorStaffID != student.AdvisorStaffID;
-        var otherChanged = nameEn != student.NameEn || nameAr != student.NameAr || mobile != student.Mobile
-                           || body.DepartmentID != student.DepartmentID || body.Level != student.Level
-                           || guardianName != student.GuardianName || guardianOccupation != student.GuardianOccupation
-                           || guardianMobile != student.GuardianMobile || city != student.City
-                           || certificateType != student.CertificateType || schoolName != student.SchoolName
-                           || body.GraduationYear != student.GraduationYear || body.PreviousScore != student.PreviousScore;
-        if (advisorChanged) await _permissions.EnsureOnAsync("college.assignAdvisors");
-        if (otherChanged || !advisorChanged) await _permissions.EnsureOnAsync("college.manageStudents");
-
-        // Department: required from Junior, none in Freshman / Sophomore (rules 9.1), of this college and active.
+    // Department: required from Junior, none in Freshman / Sophomore (rules 9.1), an active department
+    // of this college (the stored one is kept even if inactive). Advisor: an active Instructor of this college.
+    private async Task CheckDepartmentAndAdvisorAsync(StudentUpdateRequest body, string code, int? currentDepartmentId, FieldValidator v)
+    {
         if (body.Level is AcademicLevel.Junior or AcademicLevel.Senior && body.DepartmentID is null)
             v.Add("departmentID", DepartmentMessage);
         else if (body.Level is AcademicLevel.Freshman or AcademicLevel.Sophomore && body.DepartmentID is not null)
@@ -183,36 +263,34 @@ public class CollegeStudentService
         else if (body.DepartmentID is not null)
         {
             var ok = await _db.Departments.AnyAsync(d => d.DepartmentID == body.DepartmentID && d.CollegeCode == code
-                                                         && (d.Status == EntityStatus.Active || d.DepartmentID == student.DepartmentID));
+                                                         && (d.Status == EntityStatus.Active || d.DepartmentID == currentDepartmentId));
             if (!ok) v.Add("departmentID", "Choose an active department of this college.");
         }
 
-        // Advisor: an active Instructor of this college.
         if (body.AdvisorStaffID is not null)
         {
             var ok = await _db.StaffMembers.AnyAsync(s => s.PersonID == body.AdvisorStaffID && s.Department.CollegeCode == code
                                                           && s.StaffType == StaffType.Instructor && s.Status == EntityStatus.Active);
             if (!ok) v.Add("advisorStaffID", "Choose an active instructor of this college.");
         }
-        v.ThrowIfAny();
+    }
 
-        student.NameEn = nameEn!;
-        student.NameAr = nameAr!;
-        student.Mobile = mobile!;
+    private static void Apply(Student student, StudentUpdateRequest body, StudentFields f)
+    {
+        student.NameEn = f.NameEn!;
+        student.NameAr = f.NameAr!;
+        student.Mobile = f.Mobile!;
         student.DepartmentID = body.DepartmentID;
         student.Level = body.Level!.Value;
         student.AdvisorStaffID = body.AdvisorStaffID;
-        student.GuardianName = guardianName!;
-        student.GuardianOccupation = guardianOccupation;
-        student.GuardianMobile = guardianMobile!;
-        student.City = city!;
-        student.CertificateType = certificateType!;
-        student.SchoolName = schoolName!;
+        student.GuardianName = f.GuardianName!;
+        student.GuardianOccupation = f.GuardianOccupation;
+        student.GuardianMobile = f.GuardianMobile!;
+        student.City = f.City!;
+        student.CertificateType = f.CertificateType!;
+        student.SchoolName = f.SchoolName!;
         student.GraduationYear = body.GraduationYear!.Value;
         student.PreviousScore = body.PreviousScore!.Value;
-        await _db.SaveChangesAsync();
-
-        return await GetAsync(studentId);
     }
 
     // ---------- POST .../activate and .../deactivate (college.manageStudents) ----------

@@ -119,6 +119,7 @@ builder.Services.AddScoped<SchedulePublicationService>();
 builder.Services.AddScoped<ClassSessionGenerator>();
 builder.Services.AddScoped<ExamConflictService>();
 builder.Services.AddScoped<SuccessRateService>();
+builder.Services.AddScoped<NewPersonService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentContextService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentRegistrationService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentPagesService>();

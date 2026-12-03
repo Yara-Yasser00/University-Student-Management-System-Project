@@ -53,7 +53,8 @@ public static class JsonSetup
     {
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.DictionaryKeyPolicy = null; // fieldErrors keys are already the body property names
-        options.Converters.Add(new JsonStringEnumConverter());
+        // Enums are read and written as text only; a number is refused (400 "The value is not valid.").
+        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         options.Converters.Add(new UtcDateTimeConverter());
         options.Converters.Add(new DateOnlyConverter());
         options.Converters.Add(new TimeOnlyConverter());

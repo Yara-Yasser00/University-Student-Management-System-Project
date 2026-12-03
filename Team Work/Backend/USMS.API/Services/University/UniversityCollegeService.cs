@@ -346,6 +346,62 @@ public class UniversityCollegeService
         return await GetAsync(collegeCode);
     }
 
+    // ---------- POST /api/university/colleges (9w final body, Q31, Q32) ----------
+    // { collegeCode, nameEn, nameAr, establishedYear, adminID | null }. DeanStaffID null, Status Active,
+    // default rules 30 / 72 / 108 / 132 / 75 / 65 and three credit-load rows (12 / 18 / 21) with the GPA
+    // ranges of the existing colleges; no RegistrationPeriod. adminID: the same move rule as the PUT.
+
+    private static readonly (decimal Min, decimal Max, byte Hours)[] DefaultCreditLoad =
+    {
+        (0.00m, 1.99m, 12), (2.00m, 2.99m, 18), (3.00m, 4.00m, 21)
+    };
+
+    public async Task<CollegeRecordDto> CreateAsync(CollegeCreateRequest body)
+    {
+        var v = new FieldValidator();
+        var code = v.Required(body.CollegeCode, "collegeCode", NameMessage, 10);
+        var nameEn = v.Required(body.NameEn, "nameEn", NameMessage, 150);
+        var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
+        if (body.EstablishedYear is null || body.EstablishedYear < 1000 || body.EstablishedYear > CairoTime.Today.Year)
+            v.Add("establishedYear", "Enter a 4-digit year, not in the future.");
+        if (code is not null && await _db.Colleges.AnyAsync(c => c.CollegeCode == code))
+            v.Add("collegeCode", $"The code {code} is already used by another college.");
+
+        CollegeAdmin? chosen = null;
+        if (body.AdminID is not null)
+        {
+            chosen = await _db.CollegeAdmins.Include(a => a.UserAccount).FirstOrDefaultAsync(a => a.PersonID == body.AdminID);
+            if (chosen is null || !chosen.IsActive || chosen.UserAccount?.Status != EntityStatus.Active)
+                v.Add("adminID", "Choose an active College Admin.");
+        }
+        v.ThrowIfAny();
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        _db.Colleges.Add(new College
+        {
+            CollegeCode = code!, NameEn = nameEn!, NameAr = nameAr!, EstablishedYear = (short)body.EstablishedYear!.Value,
+            DeanStaffID = null, Status = EntityStatus.Active,
+            SophomoreCredits = 30, JuniorCredits = 72, SeniorCredits = 108, GraduationCredits = 132,
+            AttendanceWarningPct = 75, ExamDeprivationPct = 65
+        });
+        foreach (var band in DefaultCreditLoad)
+            _db.CreditLoadRules.Add(new CreditLoadRule
+            {
+                CollegeCode = code!, MinGPA = band.Min, MaxGPA = band.Max, MaxCreditHours = band.Hours
+            });
+        await _db.SaveChangesAsync();
+
+        if (chosen is not null)
+        {
+            chosen.CollegeCode = code!;          // moved from its college (a new college has no admin yet)
+            chosen.AssignedAt = CairoTime.Today;
+            await _db.SaveChangesAsync();
+        }
+        await tx.CommitAsync();
+
+        return await GetAsync(code!);
+    }
+
     // ---------- POST .../deactivate and .../activate ----------
     // Users of an inactive college get 403 account_inactive at sign-in (Q34); records are kept.
 

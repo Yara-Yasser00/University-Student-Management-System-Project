@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using USMS.API.Dtos.Colleges;
 using USMS.API.Infrastructure;
 using USMS.API.Services.Shared;
 using USMS.Data;
+using USMS.Data.Entities;
 using USMS.Data.Enums;
 
 namespace USMS.API.Services.Colleges;
@@ -20,9 +22,14 @@ public class CollegeInstructorService
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
     private readonly AcademicRecordService _records;
+    private readonly NewPersonService _newPeople;
+    private readonly IPasswordHasher<UserAccount> _hasher;
 
-    public CollegeInstructorService(UsmsDbContext db, ICurrentUser user, TermService terms, AcademicRecordService records)
+    public CollegeInstructorService(UsmsDbContext db, ICurrentUser user, TermService terms, AcademicRecordService records,
+        NewPersonService newPeople, IPasswordHasher<UserAccount> hasher)
     {
+        _newPeople = newPeople;
+        _hasher = hasher;
         _db = db;
         _user = user;
         _terms = terms;
@@ -76,7 +83,9 @@ public class CollegeInstructorService
 
     // ---------- GET /api/college/instructors/{staffID} ----------
 
-    public async Task<InstructorRecordDto> GetAsync(int staffId)
+    public Task<InstructorRecordDto> GetAsync(int staffId) => GetAsync<InstructorRecordDto>(staffId);
+
+    private async Task<T> GetAsync<T>(int staffId) where T : InstructorRecordDto, new()
     {
         var code = _user.RequiredCollegeCode;
         var term = await _terms.GetCurrentAsync();
@@ -111,7 +120,7 @@ public class CollegeInstructorService
             .ToListAsync();
         var records = await _records.GetManyAsync(advisees.Select(a => a.PersonID).ToList());
 
-        return new InstructorRecordDto
+        return new T
         {
             StaffID = s.PersonID, LoginID = s.LoginID, NameEn = s.NameEn, NameAr = s.NameAr, Email = s.Email,
             Mobile = s.Mobile, DepartmentID = s.DepartmentID, DepartmentName = s.DepartmentName,
@@ -178,6 +187,57 @@ public class CollegeInstructorService
         await _db.SaveChangesAsync();
 
         return await GetAsync(staffId);
+    }
+
+    // ---------- POST /api/college/instructors (college.manageInstructors, 9w final body) ----------
+    // { nameEn, nameAr, nationalID, mobile, departmentID, academicRank, specialization | null }.
+    // StaffType Instructor, Status Active; DateOfBirth and Gender from the National ID, Nationality
+    // "Egyptian"; email built from the name, loginID INS-NNNN and temporary password (Q2, Q3, Q4).
+
+    public async Task<InstructorCreatedDto> CreateAsync(InstructorCreateRequest body)
+    {
+        var code = _user.RequiredCollegeCode;
+        var v = new FieldValidator();
+        var nameEn = v.Required(body.NameEn, "nameEn", NameMessage, 150);
+        var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
+        var mobile = v.Required(body.Mobile, "mobile", "Mobile is required.", 20);
+        var specialization = v.Optional(body.Specialization, "specialization", 100);
+        var nid = NewPersonService.ParseNationalId(body.NationalID, v);
+        if (body.AcademicRank is null || !AllowedRanks.Contains(body.AcademicRank.Value))
+            v.Add("academicRank", "Choose Professor, Associate Professor or Lecturer.");
+        if (body.DepartmentID is null)
+            v.Add("departmentID", "Choose a department.");
+        else if (!await _db.Departments.AnyAsync(d => d.DepartmentID == body.DepartmentID && d.CollegeCode == code
+                                                      && d.Status == EntityStatus.Active))
+            v.Add("departmentID", "Choose an active department of this college.");
+        v.ThrowIfAny();
+        await _newPeople.EnsureNationalIdFreeAsync(nid!.NationalID);
+
+        var password = NewPersonService.NewTemporaryPassword();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        var staff = new Staff
+        {
+            NameEn = nameEn!, NameAr = nameAr!, Mobile = mobile!, NationalID = nid.NationalID,
+            DateOfBirth = nid.DateOfBirth, Gender = nid.Gender, Nationality = NewPersonService.Nationality,
+            DepartmentID = body.DepartmentID!.Value, StaffType = StaffType.Instructor,
+            AcademicRank = body.AcademicRank!.Value, Specialization = specialization, Status = EntityStatus.Active
+        };
+        var account = new UserAccount
+        {
+            LoginID = await _newPeople.NextLoginIdAsync(NewPersonService.InstructorPrefix, 4),
+            Email = await _newPeople.GenerateEmailAsync(nameEn!),
+            Role = UserRole.Instructor, Status = EntityStatus.Active, CreatedAt = DateTime.UtcNow
+        };
+        account.PasswordHash = _hasher.HashPassword(account, password);
+        staff.UserAccount = account;
+        _db.StaffMembers.Add(staff);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        var created = await GetAsync<InstructorCreatedDto>(staff.PersonID);
+        created.TemporaryPassword = password;
+        return created;
     }
 
     // ---------- POST .../activate and .../deactivate (college.manageInstructors) ----------

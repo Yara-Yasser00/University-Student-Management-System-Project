@@ -40,6 +40,10 @@ public class UniversityController : ControllerBase
         [FromQuery] int? page, [FromQuery] int? pageSize)
         => Ok(await _colleges.ListAsync(search, page, pageSize));
 
+    [HttpPost("colleges")]
+    public async Task<ActionResult<CollegeRecordDto>> CreateCollege([FromBody] CollegeCreateRequest body)
+        => StatusCode(StatusCodes.Status201Created, await _colleges.CreateAsync(body));
+
     [HttpGet("colleges/{collegeCode}")]
     public async Task<ActionResult<CollegeRecordDto>> College(string collegeCode) => Ok(await _colleges.GetAsync(collegeCode));
 
@@ -71,6 +75,10 @@ public class UniversityController : ControllerBase
     public async Task<ActionResult<PagedResult<CollegeAdminListItemDto>>> CollegeAdmins([FromQuery] string? search,
         [FromQuery] string? collegeCode, [FromQuery] EntityStatus? status, [FromQuery] int? page, [FromQuery] int? pageSize)
         => Ok(await _admins.ListAsync(search, collegeCode, status, page, pageSize));
+
+    [HttpPost("college-admins")]
+    public async Task<ActionResult<CollegeAdminCreatedDto>> CreateCollegeAdmin([FromBody] CollegeAdminCreateRequest body)
+        => StatusCode(StatusCodes.Status201Created, await _admins.CreateAsync(body));
 
     [HttpGet("college-admins/{adminID:int}")]
     public async Task<ActionResult<CollegeAdminRecordDto>> CollegeAdmin(int adminID) => Ok(await _admins.GetAsync(adminID));

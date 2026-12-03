@@ -92,7 +92,11 @@ public class CollegeScheduleService
         var courses = await _db.Courses.AsNoTracking()
             .Where(c => c.CollegeCode == code && c.Level == level && c.Status == EntityStatus.Active)
             .OrderBy(c => c.Code)
-            .Select(c => new { c.CourseID, c.Code, c.Name, c.CreditHours, c.ActivityType })
+            .Select(c => new
+            {
+                c.CourseID, c.Code, c.Name, c.CreditHours, c.ActivityType,
+                DepartmentIDs = c.DepartmentCourses.OrderBy(d => d.DepartmentID).Select(d => d.DepartmentID).ToList()
+            })
             .ToListAsync();
         var courseIds = courses.Select(c => c.CourseID).ToList();
         var offeringIds = await _db.CourseOfferings.AsNoTracking()
@@ -108,6 +112,7 @@ public class CollegeScheduleService
             {
                 CourseID = c.CourseID, CourseCode = c.Code, CourseName = c.Name, CreditHours = c.CreditHours,
                 ActivityType = c.ActivityType,
+                DepartmentIDs = c.DepartmentIDs,
                 Offering = offeringId is null ? null : await OfferingDtoAsync(offeringId.Value)
             });
         }

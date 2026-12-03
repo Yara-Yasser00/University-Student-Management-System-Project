@@ -64,6 +64,11 @@ public class CollegeController : ControllerBase
         [FromQuery] EntityStatus? status, [FromQuery] int? page, [FromQuery] int? pageSize)
         => Ok(await _students.ListAsync(search, level, departmentID, general, status, page, pageSize));
 
+    // college.manageStudents (and college.assignAdvisors when an advisor is sent) are checked inside.
+    [HttpPost("students")]
+    public async Task<ActionResult<StudentCreatedDto>> CreateStudent([FromBody] StudentCreateRequest body)
+        => StatusCode(StatusCodes.Status201Created, await _students.CreateAsync(body));
+
     [HttpGet("students/{studentID:int}")]
     public async Task<ActionResult<StudentRecordDto>> Student(int studentID) => Ok(await _students.GetAsync(studentID));
 
@@ -94,6 +99,11 @@ public class CollegeController : ControllerBase
     public async Task<ActionResult<PagedResult<InstructorListItemDto>>> Instructors([FromQuery] string? search,
         [FromQuery] int? departmentID, [FromQuery] EntityStatus? status, [FromQuery] int? page, [FromQuery] int? pageSize)
         => Ok(await _instructors.ListAsync(search, departmentID, status, page, pageSize));
+
+    [HttpPost("instructors")]
+    [RequirePermission(ManageInstructors)]
+    public async Task<ActionResult<InstructorCreatedDto>> CreateInstructor([FromBody] InstructorCreateRequest body)
+        => StatusCode(StatusCodes.Status201Created, await _instructors.CreateAsync(body));
 
     [HttpGet("instructors/{staffID:int}")]
     public async Task<ActionResult<InstructorRecordDto>> Instructor(int staffID) => Ok(await _instructors.GetAsync(staffID));
