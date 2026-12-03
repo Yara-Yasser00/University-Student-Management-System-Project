@@ -13,17 +13,17 @@ namespace USMS.API.Services.Colleges;
 // The college always comes from the token.
 public class CollegeDashboardService
 {
-    private static readonly ResultStatus[] AssessedStatuses = { ResultStatus.Approved, ResultStatus.Published };
-
     private readonly UsmsDbContext _db;
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
     private readonly RegistrationPeriodService _periods;
     private readonly ExamConflictService _examConflicts;
+    private readonly SuccessRateService _successRates;
 
     public CollegeDashboardService(UsmsDbContext db, ICurrentUser user, TermService terms,
-        RegistrationPeriodService periods, ExamConflictService examConflicts)
+        RegistrationPeriodService periods, ExamConflictService examConflicts, SuccessRateService successRates)
     {
+        _successRates = successRates;
         _db = db;
         _user = user;
         _terms = terms;
@@ -55,10 +55,10 @@ public class CollegeDashboardService
             .Select(s => new { s.Level, s.DepartmentID })
             .ToListAsync();
         var departments = await _db.Departments.AsNoTracking()
-            .Where(d => d.CollegeCode == code && d.Status == EntityStatus.Active)
-            .OrderBy(d => d.Code)
-            .Select(d => new { d.DepartmentID, d.Name })
+            .Where(d => d.CollegeCode == code)
+            .Select(d => new StudentsByDepartment.DepartmentRef(d.DepartmentID, d.Code, d.Name, d.Status))
             .ToListAsync();
+        var studentRefs = students.Select(s => new StudentsByDepartment.StudentRef(s.Level, s.DepartmentID)).ToList();
 
         var metrics = new CollegeMetricsDto
         {
@@ -68,7 +68,7 @@ public class CollegeDashboardService
                                                                  && s.Status == EntityStatus.Active),
             Courses = await _db.Courses.CountAsync(c => c.CollegeCode == code && c.Status == EntityStatus.Active),
             OfferedCourses = await _db.CourseOfferings.CountAsync(o => o.TermID == term.TermID && o.Course.CollegeCode == code),
-            Departments = departments.Count
+            Departments = departments.Count(d => d.Status == EntityStatus.Active)
         };
 
         var minCredits = new Dictionary<AcademicLevel, int>
@@ -79,18 +79,15 @@ public class CollegeDashboardService
             [AcademicLevel.Senior] = college.SeniorCredits
         };
 
-        // General Division first (students with no department), then each active department
-        // counting Junior and Senior only.
+        // General Division first, then every active department plus any inactive department
+        // that still has Junior or Senior students (shared rule, StudentsByDepartment).
         var byDepartment = new List<DepartmentCountDto>
         {
-            new() { DepartmentID = null, DepartmentName = null, Count = students.Count(s => s.DepartmentID == null) }
+            new() { DepartmentID = null, DepartmentName = null, Count = StudentsByDepartment.GeneralDivisionCount(studentRefs) }
         };
-        byDepartment.AddRange(departments.Select(d => new DepartmentCountDto
+        byDepartment.AddRange(StudentsByDepartment.Rows(departments, studentRefs).Select(r => new DepartmentCountDto
         {
-            DepartmentID = d.DepartmentID,
-            DepartmentName = d.Name,
-            Count = students.Count(s => s.DepartmentID == d.DepartmentID
-                                        && s.Level is AcademicLevel.Junior or AcademicLevel.Senior)
+            DepartmentID = r.DepartmentID, DepartmentName = r.Name, Count = r.Count
         }));
 
         // Needs attention (types with a count of zero are still sent).
@@ -134,36 +131,12 @@ public class CollegeDashboardService
         };
     }
 
-    // Offerings of the term with results Approved or Published; every enrollment with all five
-    // marks entered counts; passed = total 60 or more (9o, Q25).
+    // Current term, shared rule (SuccessRateService); null when no offering is Approved or Published (9o, Q25).
     private async Task<SuccessRateDto?> SuccessRateAsync(string code, int termId)
     {
-        var rows = await _db.Enrollments.AsNoTracking()
-            .Where(e => e.Offering.TermID == termId && e.Offering.Course.CollegeCode == code
-                        && AssessedStatuses.Contains(e.Offering.ResultStatus))
-            .Select(e => new
-            {
-                e.OfferingID, e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark
-            })
-            .ToListAsync();
-        var courseCount = await _db.CourseOfferings.CountAsync(o => o.TermID == termId && o.Course.CollegeCode == code
-                                                                    && AssessedStatuses.Contains(o.ResultStatus));
-        if (courseCount == 0) return null;
-
-        var assessed = rows.Where(r => r.AttendanceMark != null && r.PracticalMark != null && r.MidtermMark != null
-                                       && r.OralMark != null && r.FinalMark != null)
-            .Select(r => r.AttendanceMark!.Value + r.PracticalMark!.Value + r.MidtermMark!.Value + r.OralMark!.Value + r.FinalMark!.Value)
-            .ToList();
-        var passed = assessed.Count(t => t >= AcademicRules.PassMark);
-        var failed = assessed.Count - passed;
-
-        return new SuccessRateDto
-        {
-            Percent = AcademicRules.RoundPercent(passed, passed + failed),
-            Passed = passed,
-            Failed = failed,
-            CourseCount = courseCount
-        };
+        var rates = await _successRates.ForTermAsync(termId, code);
+        if (!rates.TryGetValue(code, out var r)) return null;
+        return new SuccessRateDto { Percent = r.Percent, Passed = r.Passed, Failed = r.Failed, CourseCount = r.CourseCount };
     }
 
     // ---------- Lookups ----------

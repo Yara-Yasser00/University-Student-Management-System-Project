@@ -118,6 +118,7 @@ builder.Services.AddScoped<RegistrationPeriodService>();
 builder.Services.AddScoped<SchedulePublicationService>();
 builder.Services.AddScoped<ClassSessionGenerator>();
 builder.Services.AddScoped<ExamConflictService>();
+builder.Services.AddScoped<SuccessRateService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentContextService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentRegistrationService>();
 builder.Services.AddScoped<USMS.API.Services.Students.StudentPagesService>();
@@ -131,6 +132,15 @@ builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeStudentService>();
 builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeInstructorService>();
 builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeDepartmentService>();
 builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeCourseService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeScheduleService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeRulesService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeExamService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeResultsService>();
+builder.Services.AddScoped<USMS.API.Services.Colleges.CollegeStatisticsService>();
+builder.Services.AddScoped<USMS.API.Services.Universities.UniversityCollegeService>();
+builder.Services.AddScoped<USMS.API.Services.Universities.UniversityAdminService>();
+builder.Services.AddScoped<USMS.API.Services.Universities.UniversityStatisticsService>();
+builder.Services.AddScoped<USMS.API.Services.Universities.UniversityPermissionService>();
 
 // ---------- Swagger (Development only), with the Authorize button ----------
 builder.Services.AddEndpointsApiExplorer();
