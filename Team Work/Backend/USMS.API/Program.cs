@@ -193,6 +193,7 @@ app.UseStatusCodePages(async context =>
 
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<AccountStatusMiddleware>(); // account_inactive on any request
 app.UseAuthorization();
 app.MapControllers();
 

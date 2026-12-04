@@ -12,6 +12,8 @@ namespace USMS.API.Services.Shared;
 public class AuthService
 {
     private const string InvalidCredentialsMessage = "The login ID or password is incorrect.";
+    // Also used by AccountStatusMiddleware on every signed-in request.
+    public const string AccountInactiveMessage = "This account is inactive. Please contact the college administration.";
 
     private static readonly Dictionary<string, (string Prefix, UserRole[] Roles)> Portals = new()
     {
@@ -72,7 +74,7 @@ public class AuthService
         var collegeCode = await GetCollegeCodeAsync(account);
         if (account.Status != EntityStatus.Active || !await IsActiveForSignInAsync(account, collegeCode))
             throw new ApiException(StatusCodes.Status403Forbidden, ErrorCodes.AccountInactive,
-                "This account is inactive. Please contact the college administration.");
+                AccountInactiveMessage);
 
         if (check == PasswordVerificationResult.SuccessRehashNeeded)
             account.PasswordHash = _hasher.HashPassword(account, request.Password);
