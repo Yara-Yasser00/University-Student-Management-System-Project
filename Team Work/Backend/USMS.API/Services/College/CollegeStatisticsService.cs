@@ -8,8 +8,9 @@ using USMS.Data.Enums;
 namespace USMS.API.Services.Colleges;
 
 // GET /api/college/statistics?termID= (9s, Q26, Q27).
-// A course result = an enrollment with all five marks, in an offering whose results are Approved
-// or Published (the same basis as the dashboard success rate). Passed = total 60 or more.
+// A course result = an enrollment with all the marks its course uses, in an offering whose results are
+// Approved or Published (the same basis as the dashboard success rate). Passed = total 50 or more and
+// not deprived (rules 14 "FCAI bylaw").
 // Grouped by the student's current level and department; the General Division (no department)
 // first, then the departments by the shared StudentsByDepartment rule, so byDivision and byLevel
 // have the same total.
@@ -20,11 +21,13 @@ public class CollegeStatisticsService
 
     private readonly UsmsDbContext _db;
     private readonly ICurrentUser _user;
+    private readonly MarkSheetService _sheets;
 
-    public CollegeStatisticsService(UsmsDbContext db, ICurrentUser user)
+    public CollegeStatisticsService(UsmsDbContext db, ICurrentUser user, MarkSheetService sheets)
     {
         _db = db;
         _user = user;
+        _sheets = sheets;
     }
 
     public async Task<StatisticsDto> GetAsync(int? termId)
@@ -40,19 +43,20 @@ public class CollegeStatisticsService
                 .FirstOrDefaultAsync();
         if (term is null) throw ApiException.NotFound("No term with published results.");
 
-        var results = await _db.Enrollments.AsNoTracking()
+        var enrollments = _db.Enrollments
             .Where(e => e.Offering.TermID == term.TermID && e.Offering.Course.CollegeCode == code
-                        && AssessedStatuses.Contains(e.Offering.ResultStatus)
-                        && e.AttendanceMark != null && e.PracticalMark != null && e.MidtermMark != null
-                        && e.OralMark != null && e.FinalMark != null)
+                        && AssessedStatuses.Contains(e.Offering.ResultStatus));
+        var sheets = await _sheets.ByEnrollmentAsync(enrollments);
+        var results = await enrollments.AsNoTracking()
             .Select(e => new
             {
-                e.Student.Level, e.Student.DepartmentID, e.Offering.CourseID, e.Offering.Course.Code, e.Offering.Course.Name,
-                CourseLevel = e.Offering.Course.Level,
-                Total = e.AttendanceMark!.Value + e.PracticalMark!.Value + e.MidtermMark!.Value + e.OralMark!.Value + e.FinalMark!.Value
+                e.EnrollmentID, e.Student.Level, e.Student.DepartmentID, e.Offering.CourseID, e.Offering.Course.Code,
+                e.Offering.Course.Name, CourseLevel = e.Offering.Course.Level
             })
             .ToListAsync();
-        var rows = results.Select(r => new { r.Level, r.DepartmentID, r.CourseID, r.Code, r.Name, r.CourseLevel, Passed = r.Total >= AcademicRules.PassMark }).ToList();
+        var rows = results.Where(r => sheets[r.EnrollmentID].IsComplete)
+            .Select(r => new { r.Level, r.DepartmentID, r.CourseID, r.Code, r.Name, r.CourseLevel, sheets[r.EnrollmentID].Passed })
+            .ToList();
 
         var departments = await _db.Departments.AsNoTracking()
             .Where(d => d.CollegeCode == code)

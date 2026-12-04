@@ -26,8 +26,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
         builder.Property(e => e.JuniorCredits).HasDefaultValue((byte)72);
         builder.Property(e => e.SeniorCredits).HasDefaultValue((byte)108);
         builder.Property(e => e.GraduationCredits).HasDefaultValue((byte)132);
-        builder.Property(e => e.AttendanceWarningPct).HasDefaultValue((byte)75);
-        builder.Property(e => e.ExamDeprivationPct).HasDefaultValue((byte)65);
+        builder.Property(e => e.AttendanceWarningPct).HasDefaultValue((byte)80);
+        builder.Property(e => e.ExamDeprivationPct).HasDefaultValue((byte)75);
 
         // Relationships (from the ERD). Records are never deleted (status changes only),
         // so every foreign key uses Restrict. This also avoids multiple cascade paths.
@@ -54,8 +54,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
                 JuniorCredits = 72,
                 SeniorCredits = 108,
                 GraduationCredits = 132,
-                AttendanceWarningPct = 75,
-                ExamDeprivationPct = 65
+                AttendanceWarningPct = 80,
+                ExamDeprivationPct = 75
             },
             new College
             {
@@ -71,8 +71,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
                 JuniorCredits = 72,
                 SeniorCredits = 108,
                 GraduationCredits = 132,
-                AttendanceWarningPct = 75,
-                ExamDeprivationPct = 65
+                AttendanceWarningPct = 80,
+                ExamDeprivationPct = 75
             },
             new College
             {
@@ -88,8 +88,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
                 JuniorCredits = 72,
                 SeniorCredits = 108,
                 GraduationCredits = 132,
-                AttendanceWarningPct = 75,
-                ExamDeprivationPct = 65
+                AttendanceWarningPct = 80,
+                ExamDeprivationPct = 75
             },
             new College
             {
@@ -105,8 +105,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
                 JuniorCredits = 72,
                 SeniorCredits = 108,
                 GraduationCredits = 132,
-                AttendanceWarningPct = 75,
-                ExamDeprivationPct = 65
+                AttendanceWarningPct = 80,
+                ExamDeprivationPct = 75
             },
             new College
             {
@@ -122,8 +122,8 @@ public class CollegeConfiguration : IEntityTypeConfiguration<College>
                 JuniorCredits = 72,
                 SeniorCredits = 108,
                 GraduationCredits = 132,
-                AttendanceWarningPct = 75,
-                ExamDeprivationPct = 65
+                AttendanceWarningPct = 80,
+                ExamDeprivationPct = 75
             });
     }
 }

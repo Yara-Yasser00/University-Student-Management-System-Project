@@ -16,11 +16,11 @@ public class Enrollment
     public DateTime RegisteredAt { get; set; }
 
     // Marks (NULL until entered by the instructor).
-    public decimal? AttendanceMark { get; set; }   // out of 10
-    public decimal? PracticalMark { get; set; }    // out of 20
-    public decimal? MidtermMark { get; set; }      // out of 30
-    public decimal? OralMark { get; set; }         // out of 10
-    public decimal? FinalMark { get; set; }        // out of 30
+    public decimal? AttendanceMark { get; set; }   // limit depends on the course (rules 14, mark distribution)
+    public decimal? PracticalMark { get; set; }    // limit depends on the course (rules 14, mark distribution)
+    public decimal? MidtermMark { get; set; }      // limit depends on the course (rules 14, mark distribution)
+    public decimal? OralMark { get; set; }         // limit depends on the course (rules 14, mark distribution)
+    public decimal? FinalMark { get; set; }        // limit depends on the course (rules 14, mark distribution)
 
     // Navigation properties
     public Student Student { get; set; } = null!;

@@ -20,10 +20,13 @@ public class StudentPagesService
     private readonly AcademicRecordService _records;
     private readonly AttendanceService _attendance;
     private readonly SchedulePublicationService _schedules;
+    private readonly DeprivationService _deprivation;
 
     public StudentPagesService(UsmsDbContext db, StudentContextService students, TermService terms,
-        AcademicRecordService records, AttendanceService attendance, SchedulePublicationService schedules)
+        AcademicRecordService records, AttendanceService attendance, SchedulePublicationService schedules,
+        DeprivationService deprivation)
     {
+        _deprivation = deprivation;
         _db = db;
         _students = students;
         _terms = terms;
@@ -219,6 +222,7 @@ public class StudentPagesService
                 GroupStart = a.Session.Group != null ? (TimeOnly?)a.Session.Group.StartTime : null
             })
             .ToListAsync();
+        var deprived = await _deprivation.DeprivedAsync(enrollmentIds);
 
         var courses = enrollments.Select(e =>
         {
@@ -237,6 +241,7 @@ public class StudentPagesService
                 Status = AcademicRules.AttendanceStatus(totals.Percent, totals.Total, student.AttendanceWarningPct),
                 Present = totals.Present, Late = totals.Late, Absent = totals.Absent,
                 Attended = totals.Attended, Total = totals.Total,
+                Deprived = deprived.Contains(e.EnrollmentID),
                 Sessions = rows
                     .OrderBy(r => r.GroupID is null ? 0 : 1).ThenBy(r => r.SessionNumber)
                     .Select(r => new SessionAttendanceDto
@@ -286,7 +291,7 @@ public class StudentPagesService
                 Courses = t.Courses.Select(c => new ResultCourseDto
                 {
                     OfferingID = c.OfferingID, CourseCode = c.CourseCode, CourseName = c.CourseName,
-                    CreditHours = c.CreditHours, TotalScore = c.TotalScore, Letter = c.Letter
+                    CreditHours = c.CreditHours, TotalScore = c.TotalScore, Letter = c.Letter, Passed = c.Passed
                 }).ToList(),
                 RegisteredHours = t.RegisteredHours,
                 EarnedHours = t.EarnedHours,
@@ -328,12 +333,17 @@ public class StudentPagesService
             {
                 x.ExamID, x.OfferingID, x.Offering.Course.Code, x.Offering.Course.Name, x.ExamType,
                 x.ExamDate, x.StartTime, x.EndTime, x.CommitteeName, x.RoomCode,
+                EnrollmentID = x.Offering.Enrollments
+                    .Where(e => e.StudentID == student.StudentID)
+                    .Select(e => e.EnrollmentID)
+                    .First(),
                 SeatNumber = x.ExamSeats
                     .Where(s => s.Enrollment.StudentID == student.StudentID)
                     .Select(s => s.SeatNumber)
                     .FirstOrDefault()
             })
             .ToListAsync();
+        var deprived = await _deprivation.DeprivedAsync(rows.Select(x => x.EnrollmentID).Distinct().ToList());
 
         var now = CairoTime.Now;
         return rows.Select(x => new StudentExamDto
@@ -341,7 +351,8 @@ public class StudentPagesService
             ExamID = x.ExamID, OfferingID = x.OfferingID, CourseCode = x.Code, CourseName = x.Name,
             ExamType = x.ExamType, ExamDate = x.ExamDate, StartTime = x.StartTime, EndTime = x.EndTime,
             CommitteeName = x.CommitteeName, RoomCode = x.RoomCode, SeatNumber = x.SeatNumber,
-            Completed = x.ExamDate.ToDateTime(x.EndTime) <= now
+            Completed = x.ExamDate.ToDateTime(x.EndTime) <= now,
+            Deprived = x.ExamType == ExamType.Final && deprived.Contains(x.EnrollmentID)
         }).ToList();
     }
 
@@ -374,7 +385,8 @@ public class StudentPagesService
                 TermName = t.TermName,
                 Courses = t.Courses.Select(c => new TranscriptCourseDto
                 {
-                    CourseCode = c.CourseCode, CourseName = c.CourseName, CreditHours = c.CreditHours, Letter = c.Letter
+                    CourseCode = c.CourseCode, CourseName = c.CourseName, CreditHours = c.CreditHours, Letter = c.Letter,
+                    Passed = c.Passed
                 }).ToList(),
                 SemesterGPA = t.SemesterGPA,
                 CumulativeGPA = t.CumulativeGPA

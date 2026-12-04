@@ -15,7 +15,10 @@ public class CourseResult
     public byte CreditHours { get; init; }
     public decimal TotalScore { get; init; }
     public string Letter { get; init; } = null!;
-    public bool Passed => TotalScore >= AcademicRules.PassMark;
+    public bool Deprived { get; init; }
+
+    // Total 50 or more and not deprived (bylaw article 15).
+    public bool Passed { get; init; }
 }
 
 // One term of a student's record.
@@ -80,7 +83,8 @@ public class StudentAcademicRecord
 
 // GPA, letters, earned hours and published terms, computed in one place for every role
 // (9c, 9g, 9h; rules 14 "Retaken courses").
-// - Total = sum of the five marks; letter from GradeScale; 0-credit course = P / F, not in the GPA.
+// - Total = sum of the marks the course uses; letter from GradeScale; 0-credit course = P / F, not in the GPA.
+// - Pass = total 50 or more and not deprived; a deprived enrollment is F (0 grade points) whatever the total.
 // - A term is published only when all of the student's courses in it are Published.
 // - GPA is weighted by credit hours, counts every attempt (no replacement), two decimals.
 // - Cumulative GPA and earned hours use published terms only.
@@ -88,7 +92,13 @@ public class AcademicRecordService
 {
     private readonly UsmsDbContext _db;
 
-    public AcademicRecordService(UsmsDbContext db) => _db = db;
+    private readonly DeprivationService _deprivation;
+
+    public AcademicRecordService(UsmsDbContext db, DeprivationService deprivation)
+    {
+        _db = db;
+        _deprivation = deprivation;
+    }
 
     public async Task<StudentAcademicRecord> GetAsync(int studentId)
         => (await GetManyAsync(new[] { studentId }))[studentId];
@@ -106,12 +116,14 @@ public class AcademicRecordService
             {
                 e.EnrollmentID, e.StudentID, e.OfferingID,
                 e.Offering.CourseID, e.Offering.Course.Code, e.Offering.Course.Name, e.Offering.Course.CreditHours,
+                e.Offering.Course.ActivityType,
                 e.Offering.ResultStatus,
                 e.Offering.TermID, e.Offering.Term.AcademicYear, e.Offering.Term.TermName,
                 e.Offering.Term.StartDate, e.Offering.Term.IsCurrent,
                 e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark
             })
             .ToListAsync();
+        var deprived = await _deprivation.DeprivedAsync(_db.Enrollments.Where(e => studentIds.Contains(e.StudentID)));
 
         var result = new Dictionary<int, StudentAcademicRecord>();
         foreach (var studentId in studentIds.Distinct())
@@ -143,9 +155,11 @@ public class AcademicRecordService
 
                 foreach (var r in term.OrderBy(r => r.Code))
                 {
-                    var total = (r.AttendanceMark ?? 0) + (r.PracticalMark ?? 0) + (r.MidtermMark ?? 0)
-                                + (r.OralMark ?? 0) + (r.FinalMark ?? 0);
-                    var passed = total >= AcademicRules.PassMark;
+                    var sheet = MarkSheet.For(r.Name, r.ActivityType,
+                        new MarkValues(r.AttendanceMark, r.PracticalMark, r.MidtermMark, r.OralMark, r.FinalMark),
+                        deprived.Contains(r.EnrollmentID));
+                    var total = sheet.Total;
+                    var passed = sheet.Passed;
                     string letter;
 
                     if (r.CreditHours == 0)
@@ -154,7 +168,7 @@ public class AcademicRecordService
                     }
                     else
                     {
-                        var grade = scale.FirstOrDefault(g => total >= g.MinTotal) ?? scale.Last();
+                        var grade = sheet.Deprived ? scale.Last() : scale.FirstOrDefault(g => total >= g.MinTotal) ?? scale.Last();
                         letter = grade.Letter;
                         termPoints += grade.GradePoints * r.CreditHours;
                         termGradedHours += r.CreditHours;
@@ -166,7 +180,7 @@ public class AcademicRecordService
                     {
                         EnrollmentID = r.EnrollmentID, OfferingID = r.OfferingID, CourseID = r.CourseID,
                         CourseCode = r.Code, CourseName = r.Name, CreditHours = r.CreditHours,
-                        TotalScore = total, Letter = letter
+                        TotalScore = total, Letter = letter, Deprived = sheet.Deprived, Passed = passed
                     });
                 }
 

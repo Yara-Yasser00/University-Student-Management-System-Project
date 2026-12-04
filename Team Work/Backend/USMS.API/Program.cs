@@ -113,6 +113,8 @@ builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<TermService>();
 builder.Services.AddScoped<AcademicRecordService>();
 builder.Services.AddScoped<AttendanceService>();
+builder.Services.AddScoped<DeprivationService>();
+builder.Services.AddScoped<MarkSheetService>();
 builder.Services.AddScoped<CreditLimitService>();
 builder.Services.AddScoped<RegistrationPeriodService>();
 builder.Services.AddScoped<SchedulePublicationService>();

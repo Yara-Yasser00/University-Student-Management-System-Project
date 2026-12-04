@@ -304,6 +304,7 @@ public class CourseAttendanceDto
     public int Absent { get; set; }
     public int Attended { get; set; }
     public int Total { get; set; }
+    public bool Deprived { get; set; } // deprived of the final exam (rules 14 "FCAI bylaw")
     public List<SessionAttendanceDto> Sessions { get; set; } = new();
 }
 
@@ -355,6 +356,7 @@ public class ResultCourseDto
     public byte CreditHours { get; set; }
     public decimal TotalScore { get; set; }
     public string Letter { get; set; } = null!;
+    public bool Passed { get; set; }
 }
 
 public class ExamsPageDto
@@ -383,6 +385,7 @@ public class StudentExamDto
     public string RoomCode { get; set; } = null!;
     public string? SeatNumber { get; set; }
     public bool Completed { get; set; }
+    public bool Deprived { get; set; } // true only for the Final of a deprived course
 }
 
 // ---------- 9h GET /api/student/transcript ----------
@@ -422,4 +425,5 @@ public class TranscriptCourseDto
     public string CourseName { get; set; } = null!;
     public byte CreditHours { get; set; }
     public string Letter { get; set; } = null!;
+    public bool Passed { get; set; }
 }

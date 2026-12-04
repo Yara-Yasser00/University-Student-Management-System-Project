@@ -6,18 +6,34 @@ namespace USMS.API.Services.Shared;
 // (9c to 9j, rules 14).
 public static class AcademicRules
 {
-    public const decimal PassMark = 60m;               // total 60 or more passes
+    public const decimal PassMark = 50m;               // total 50 or more passes when not deprived (bylaw article 15)
     public const int GoodAttendancePercent = 85;        // "Good" from 85 (constant, rules 14)
     public const int GroupMeetingHours = 2;             // a Section / Lab lasts 2 hours (9f)
     public const int LowAttendancePercent = 80;         // advisor pulse: attendance below 80 (9i, rules 14)
     public const decimal LowGpa = 2.50m;                // advisor pulse: cumulative GPA below 2.50 (9i, rules 14)
 
-    // Grade components and their limits (rules 14, 9m): Attendance 10, Practical 20, Midterm 30, Oral 10, Final 30.
-    public const decimal MaxAttendanceMark = 10m;
-    public const decimal MaxPracticalMark = 20m;
-    public const decimal MaxMidtermMark = 30m;
-    public const decimal MaxOralMark = 10m;
-    public const decimal MaxFinalMark = 30m;
+    // Course name of the graduation projects (CS 481, IS 451, IT 461, AI 434).
+    public const string GraduationProjectName = "Graduation Project";
+
+    // Mark limits by course (bylaw article 14, rules 14 "Mark distribution"); 0 = the course does not use it.
+    // - Section or Lab course: attendance 10, practical 20, midterm 10, oral 10, final 50.
+    // - Course without a practical part: attendance 10, midterm 10, oral 20, final 60.
+    // - Graduation project: practical 50 (project activities), oral 50 (discussion).
+    public static MarkLimits GetMarkLimits(string courseName, ActivityType activityType)
+    {
+        if (courseName == GraduationProjectName) return new MarkLimits(0, 50, 0, 50, 0);
+        return activityType == ActivityType.None
+            ? new MarkLimits(10, 0, 10, 20, 60)
+            : new MarkLimits(10, 20, 10, 10, 50);
+    }
+
+    // Pass rule (bylaw article 15): total 50 or more and not deprived of the final exam.
+    public static bool IsPassed(decimal total, bool deprived) => !deprived && total >= PassMark;
+
+    // Exam deprivation (rules 14 "FCAI bylaw"): the Absent records exceed (100 - ExamDeprivationPct)%
+    // of all class sessions of the term for the student (lectures plus the student's own group).
+    public static bool IsDeprived(int absent, int allSessions, byte examDeprivationPct)
+        => allSessions > 0 && absent * 100 > allSessions * (100 - examDeprivationPct);
 
     // Rounded half up (84.5 gives 85).
     public static int RoundPercent(int part, int whole)

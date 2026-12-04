@@ -178,7 +178,7 @@ namespace USMS.Data.Migrations
                     b.Property<byte>("AttendanceWarningPct")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)75);
+                        .HasDefaultValue((byte)80);
 
                     b.Property<int?>("DeanStaffID")
                         .HasColumnType("int");
@@ -189,7 +189,7 @@ namespace USMS.Data.Migrations
                     b.Property<byte>("ExamDeprivationPct")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)65);
+                        .HasDefaultValue((byte)75);
 
                     b.Property<byte>("GraduationCredits")
                         .ValueGeneratedOnAdd()
@@ -246,9 +246,9 @@ namespace USMS.Data.Migrations
                         new
                         {
                             CollegeCode = "FCAI",
-                            AttendanceWarningPct = (byte)75,
+                            AttendanceWarningPct = (byte)80,
                             EstablishedYear = (short)2020,
-                            ExamDeprivationPct = (byte)65,
+                            ExamDeprivationPct = (byte)75,
                             GraduationCredits = (byte)132,
                             JuniorCredits = (byte)72,
                             LogoUrl = "img/logo-fcai.png",
@@ -262,9 +262,9 @@ namespace USMS.Data.Migrations
                         new
                         {
                             CollegeCode = "EDU",
-                            AttendanceWarningPct = (byte)75,
+                            AttendanceWarningPct = (byte)80,
                             EstablishedYear = (short)1995,
-                            ExamDeprivationPct = (byte)65,
+                            ExamDeprivationPct = (byte)75,
                             GraduationCredits = (byte)132,
                             JuniorCredits = (byte)72,
                             LogoUrl = "img/logo-edu.png",
@@ -278,9 +278,9 @@ namespace USMS.Data.Migrations
                         new
                         {
                             CollegeCode = "ALS",
-                            AttendanceWarningPct = (byte)75,
+                            AttendanceWarningPct = (byte)80,
                             EstablishedYear = (short)2021,
-                            ExamDeprivationPct = (byte)65,
+                            ExamDeprivationPct = (byte)75,
                             GraduationCredits = (byte)132,
                             JuniorCredits = (byte)72,
                             LogoUrl = "img/logo-als.png",
@@ -294,9 +294,9 @@ namespace USMS.Data.Migrations
                         new
                         {
                             CollegeCode = "SCI",
-                            AttendanceWarningPct = (byte)75,
+                            AttendanceWarningPct = (byte)80,
                             EstablishedYear = (short)2026,
-                            ExamDeprivationPct = (byte)65,
+                            ExamDeprivationPct = (byte)75,
                             GraduationCredits = (byte)132,
                             JuniorCredits = (byte)72,
                             LogoUrl = "img/logo-sci.png",
@@ -310,9 +310,9 @@ namespace USMS.Data.Migrations
                         new
                         {
                             CollegeCode = "TH",
-                            AttendanceWarningPct = (byte)75,
+                            AttendanceWarningPct = (byte)80,
                             EstablishedYear = (short)2024,
-                            ExamDeprivationPct = (byte)65,
+                            ExamDeprivationPct = (byte)75,
                             GraduationCredits = (byte)132,
                             JuniorCredits = (byte)72,
                             LogoUrl = "img/logo-th.png",
@@ -902,13 +902,13 @@ namespace USMS.Data.Migrations
                         new
                         {
                             Letter = "A−",
-                            GradePoints = 3.70m,
+                            GradePoints = 3.67m,
                             MinTotal = (byte)85
                         },
                         new
                         {
                             Letter = "B+",
-                            GradePoints = 3.30m,
+                            GradePoints = 3.33m,
                             MinTotal = (byte)80
                         },
                         new
@@ -919,15 +919,39 @@ namespace USMS.Data.Migrations
                         },
                         new
                         {
-                            Letter = "C+",
-                            GradePoints = 2.30m,
+                            Letter = "B−",
+                            GradePoints = 2.67m,
                             MinTotal = (byte)70
+                        },
+                        new
+                        {
+                            Letter = "C+",
+                            GradePoints = 2.33m,
+                            MinTotal = (byte)65
                         },
                         new
                         {
                             Letter = "C",
                             GradePoints = 2.00m,
                             MinTotal = (byte)60
+                        },
+                        new
+                        {
+                            Letter = "C−",
+                            GradePoints = 1.67m,
+                            MinTotal = (byte)56
+                        },
+                        new
+                        {
+                            Letter = "D+",
+                            GradePoints = 1.33m,
+                            MinTotal = (byte)53
+                        },
+                        new
+                        {
+                            Letter = "D",
+                            GradePoints = 1.00m,
+                            MinTotal = (byte)50
                         },
                         new
                         {

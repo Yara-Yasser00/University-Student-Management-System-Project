@@ -10,15 +10,18 @@ using USMS.Data.Enums;
 namespace USMS.API.Services.Instructors;
 
 // Gradebook (9m, rules 14). Status is sent as stored; Draft and Returned are editable.
+// Mark limits follow the course (rules 14 "Mark distribution"); a deprived student's Final is 0 and locked.
 public class InstructorGradebookService
 {
     private readonly UsmsDbContext _db;
     private readonly InstructorContextService _instructors;
+    private readonly DeprivationService _deprivation;
 
-    public InstructorGradebookService(UsmsDbContext db, InstructorContextService instructors)
+    public InstructorGradebookService(UsmsDbContext db, InstructorContextService instructors, DeprivationService deprivation)
     {
         _db = db;
         _instructors = instructors;
+        _deprivation = deprivation;
     }
 
     private static bool IsEditable(ResultStatus status) => status is ResultStatus.Draft or ResultStatus.Returned;
@@ -50,6 +53,9 @@ public class InstructorGradebookService
             .Where(e => e.OfferingID == offeringId)
             .ToDictionaryAsync(e => e.EnrollmentID);
 
+        var limits = AcademicRules.GetMarkLimits(offering.CourseName, offering.ActivityType);
+        var deprived = await _deprivation.DeprivedAsync(enrollments.Keys.ToList());
+
         var errors = new Dictionary<string, string>();
         var seen = new HashSet<int>();
         for (var i = 0; i < rows.Count; i++)
@@ -60,33 +66,45 @@ public class InstructorGradebookService
             else if (!seen.Add(r.EnrollmentID.Value))
                 errors[$"marks[{i}].enrollmentID"] = "A student appears more than once.";
 
-            CheckMark(r.Attendance, AcademicRules.MaxAttendanceMark, $"marks[{i}].attendance", errors);
-            CheckMark(r.Practical, AcademicRules.MaxPracticalMark, $"marks[{i}].practical", errors);
-            CheckMark(r.Midterm, AcademicRules.MaxMidtermMark, $"marks[{i}].midterm", errors);
-            CheckMark(r.Oral, AcademicRules.MaxOralMark, $"marks[{i}].oral", errors);
-            CheckMark(r.Final, AcademicRules.MaxFinalMark, $"marks[{i}].final", errors);
+            var values = ToValues(r);
+            foreach (var c in MarkSheet.Components)
+                CheckMark(values[c], c, limits, $"marks[{i}].{FieldName(c)}", errors);
+
+            if (r.EnrollmentID is not null && deprived.Contains(r.EnrollmentID.Value)
+                && limits.Uses(GradeComponent.Final) && r.Final is not null && r.Final != 0)
+                errors[$"marks[{i}].final"] = "The student is deprived of the final exam.";
         }
         if (errors.Count > 0) throw ApiException.Validation(errors);
 
         foreach (var r in rows)
         {
             var e = enrollments[r.EnrollmentID!.Value];
-            e.AttendanceMark = r.Attendance;
-            e.PracticalMark = r.Practical;
-            e.MidtermMark = r.Midterm;
-            e.OralMark = r.Oral;
-            e.FinalMark = r.Final;
+            var sheet = new MarkSheet(limits, ToValues(r), deprived.Contains(e.EnrollmentID));
+            e.AttendanceMark = sheet.Effective(GradeComponent.Attendance);
+            e.PracticalMark = sheet.Effective(GradeComponent.Practical);
+            e.MidtermMark = sheet.Effective(GradeComponent.Midterm);
+            e.OralMark = sheet.Effective(GradeComponent.Oral);
+            e.FinalMark = sheet.Effective(GradeComponent.Final);
         }
         await _db.SaveChangesAsync();
 
         return await BuildAsync(await _instructors.GetOfferingAsync(instructor.StaffID, offeringId));
     }
 
-    // A mark is between 0 and its limit, with at most one decimal place.
-    private static void CheckMark(decimal? mark, decimal max, string field, IDictionary<string, string> errors)
+    private static MarkValues ToValues(MarkRowRequest r) => new(r.Attendance, r.Practical, r.Midterm, r.Oral, r.Final);
+
+    private static string FieldName(GradeComponent c) => c.ToString().ToLowerInvariant();
+
+    // A mark is between 0 and the course limit, with at most one decimal place;
+    // a component the course does not use must stay empty.
+    private static void CheckMark(decimal? mark, GradeComponent component, MarkLimits limits, string field,
+        IDictionary<string, string> errors)
     {
         if (mark is null) return;
-        if (mark < 0 || mark > max)
+        var max = limits[component];
+        if (max == 0)
+            errors[field] = $"This course has no {FieldName(component)} mark.";
+        else if (mark < 0 || mark > max)
             errors[field] = $"The mark must be between 0 and {max:0}.";
         else if (decimal.Round(mark.Value, 1) != mark.Value)
             errors[field] = "The mark can have one decimal place only.";
@@ -101,11 +119,7 @@ public class InstructorGradebookService
         var info = await _instructors.GetOfferingAsync(instructor.StaffID, offeringId);
         if (!IsEditable(info.ResultStatus)) throw Locked();
 
-        var missing = await _db.Enrollments.AsNoTracking()
-            .Where(e => e.OfferingID == offeringId)
-            .SumAsync(e => (e.AttendanceMark == null ? 1 : 0) + (e.PracticalMark == null ? 1 : 0)
-                           + (e.MidtermMark == null ? 1 : 0) + (e.OralMark == null ? 1 : 0)
-                           + (e.FinalMark == null ? 1 : 0));
+        var missing = (await SheetsAsync(info)).Values.Sum(s => s.MissingCount());
         if (missing > 0)
             throw new ApiException(StatusCodes.Status409Conflict, "marks_missing",
                 $"{missing} marks are still empty.",
@@ -117,6 +131,28 @@ public class InstructorGradebookService
         await _db.SaveChangesAsync();
 
         return new SubmitGradebookResponse { Status = offering.ResultStatus };
+    }
+
+    // Mark sheet of every enrollment of the offering (limits of the course, deprivation).
+    private async Task<Dictionary<int, MarkSheet>> SheetsAsync(OfferingInfo offering)
+    {
+        var limits = AcademicRules.GetMarkLimits(offering.CourseName, offering.ActivityType);
+        var enrollments = _db.Enrollments.Where(e => e.OfferingID == offering.OfferingID);
+        var deprived = await _deprivation.DeprivedAsync(enrollments);
+        var marks = await enrollments.AsNoTracking()
+            .Select(e => new { e.EnrollmentID, e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark })
+            .ToListAsync();
+        return marks.ToDictionary(m => m.EnrollmentID, m => new MarkSheet(limits,
+            new MarkValues(m.AttendanceMark, m.PracticalMark, m.MidtermMark, m.OralMark, m.FinalMark),
+            deprived.Contains(m.EnrollmentID)));
+    }
+
+    // Null until every used mark is entered; F for a deprived student; P / F for a 0-credit course.
+    private static string? Letter(MarkSheet sheet, byte creditHours, List<GradeScaleDto> scale)
+    {
+        if (!sheet.IsComplete) return null;
+        if (creditHours == 0 || sheet.Deprived) return sheet.Passed ? "P" : "F";
+        return (scale.FirstOrDefault(g => sheet.Total >= g.MinTotal) ?? scale.Last()).Letter;
     }
 
     // ---------- Shape ----------
@@ -138,14 +174,27 @@ public class InstructorGradebookService
                 StudentID = e.StudentID,
                 LoginID = e.Student.UserAccount!.LoginID,
                 NameEn = e.Student.NameEn,
-                GroupNumber = e.Group != null ? e.Group.GroupNumber : null,
-                Marks = new MarksDto
-                {
-                    Attendance = e.AttendanceMark, Practical = e.PracticalMark, Midterm = e.MidtermMark,
-                    Oral = e.OralMark, Final = e.FinalMark
-                }
+                GroupNumber = e.Group != null ? e.Group.GroupNumber : null
             })
             .ToListAsync();
+
+        var sheets = await SheetsAsync(offering);
+        foreach (var row in students)
+        {
+            var sheet = sheets[row.EnrollmentID];
+            row.Marks = new MarksDto
+            {
+                Attendance = sheet.Effective(GradeComponent.Attendance),
+                Practical = sheet.Effective(GradeComponent.Practical),
+                Midterm = sheet.Effective(GradeComponent.Midterm),
+                Oral = sheet.Effective(GradeComponent.Oral),
+                Final = sheet.Effective(GradeComponent.Final)
+            };
+            row.Deprived = sheet.Deprived;
+            row.Passed = sheet.PassedIfComplete;
+            row.Letter = Letter(sheet, offering.CreditHours, scale);
+        }
+        var limits = AcademicRules.GetMarkLimits(offering.CourseName, offering.ActivityType);
 
         return new GradebookDto
         {
@@ -159,6 +208,7 @@ public class InstructorGradebookService
             ReturnReason = offering.ResultStatus == ResultStatus.Returned ? offering.ReturnReason : null,
             GroupType = offering.GroupType,
             Groups = offering.Groups.Select(g => new GroupNumberDto { GroupNumber = g.GroupNumber }).ToList(),
+            Limits = MarkLimitsDto.From(limits),
             GradeScale = scale,
             Students = students
         };

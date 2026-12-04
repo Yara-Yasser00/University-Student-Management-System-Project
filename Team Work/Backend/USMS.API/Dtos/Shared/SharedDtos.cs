@@ -62,3 +62,19 @@ public class GradeScaleDto
     public byte MinTotal { get; set; }
     public decimal GradePoints { get; set; }
 }
+
+// Mark limits of a course (rules 14 "Mark distribution"); 0 = the course does not use the component.
+public class MarkLimitsDto
+{
+    public decimal Attendance { get; set; }
+    public decimal Practical { get; set; }
+    public decimal Midterm { get; set; }
+    public decimal Oral { get; set; }
+    public decimal Final { get; set; }
+
+    public static MarkLimitsDto From(USMS.API.Services.Shared.MarkLimits limits) => new()
+    {
+        Attendance = limits.Attendance, Practical = limits.Practical, Midterm = limits.Midterm,
+        Oral = limits.Oral, Final = limits.Final
+    };
+}

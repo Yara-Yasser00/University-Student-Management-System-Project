@@ -154,6 +154,7 @@ public class AdviseeCourseDto
     public byte? GroupNumber { get; set; }
     public int? AttendancePercent { get; set; }
     public string? AttendanceStatus { get; set; }
+    public bool Deprived { get; set; }
 }
 
 public class PreviousTermDto
@@ -251,6 +252,7 @@ public class CourseStudentDto
     public decimal? CumulativeGPA { get; set; }
     public int? AttendancePercent { get; set; }
     public string? AttendanceStatus { get; set; }
+    public bool Deprived { get; set; }
 }
 
 public class InstructorScheduleDto
@@ -367,6 +369,7 @@ public class GradebookDto
     public string? ReturnReason { get; set; }
     public GroupType? GroupType { get; set; }
     public List<GroupNumberDto> Groups { get; set; } = new();
+    public MarkLimitsDto Limits { get; set; } = null!;
     public List<GradeScaleDto> GradeScale { get; set; } = new();
     public List<GradebookStudentDto> Students { get; set; } = new();
 }
@@ -392,6 +395,9 @@ public class GradebookStudentDto
     public string NameEn { get; set; } = null!;
     public byte? GroupNumber { get; set; }
     public MarksDto Marks { get; set; } = null!;
+    public bool Deprived { get; set; }
+    public string? Letter { get; set; } // null until every mark the course uses is entered; F when deprived
+    public bool? Passed { get; set; } // null until every mark the course uses is entered
 }
 
 public class MarksDto

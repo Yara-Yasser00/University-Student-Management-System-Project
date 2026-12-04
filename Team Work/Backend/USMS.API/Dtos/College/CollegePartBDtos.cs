@@ -279,6 +279,7 @@ public class ResultDetailDto
     public string InstructorName { get; set; } = null!;
     public ResultStatus Status { get; set; }
     public string? ReturnReason { get; set; }
+    public MarkLimitsDto Limits { get; set; } = null!;
     public ResultSummaryDto Summary { get; set; } = null!;
     public List<ResultStudentDto> Students { get; set; } = new();
     public List<CorrectionDto> Corrections { get; set; } = new();
@@ -311,6 +312,7 @@ public class ResultStudentDto
     public decimal? Total { get; set; }
     public string? Letter { get; set; }
     public string? Result { get; set; } // Passed / Failed / null
+    public bool Deprived { get; set; }
 }
 
 public class CorrectionDto

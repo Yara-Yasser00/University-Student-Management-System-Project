@@ -20,9 +20,11 @@ public class CollegeCourseService
     private readonly UsmsDbContext _db;
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
+    private readonly MarkSheetService _sheets;
 
-    public CollegeCourseService(UsmsDbContext db, ICurrentUser user, TermService terms)
+    public CollegeCourseService(UsmsDbContext db, ICurrentUser user, TermService terms, MarkSheetService sheets)
     {
+        _sheets = sheets;
         _db = db;
         _user = user;
         _terms = terms;
@@ -176,7 +178,7 @@ public class CollegeCourseService
         };
     }
 
-    // Percent passed (total 60 or more) of the enrollments with all five marks, in the last term
+    // Percent passed (total 50 or more, not deprived) of the enrollments with all the marks the course uses, in the last term
     // whose offering of this course is Published; null when there is none (9q, Q25).
     private async Task<int?> LastTermSuccessRateAsync(int courseId)
     {
@@ -187,13 +189,10 @@ public class CollegeCourseService
             .FirstOrDefaultAsync();
         if (last == 0) return null;
 
-        var totals = await _db.Enrollments.AsNoTracking()
-            .Where(e => e.OfferingID == last && e.AttendanceMark != null && e.PracticalMark != null
-                        && e.MidtermMark != null && e.OralMark != null && e.FinalMark != null)
-            .Select(e => e.AttendanceMark!.Value + e.PracticalMark!.Value + e.MidtermMark!.Value + e.OralMark!.Value + e.FinalMark!.Value)
-            .ToListAsync();
-        if (totals.Count == 0) return null;
-        return AcademicRules.RoundPercent(totals.Count(t => t >= AcademicRules.PassMark), totals.Count);
+        var complete = (await _sheets.ByEnrollmentAsync(_db.Enrollments.Where(e => e.OfferingID == last)))
+            .Values.Where(s => s.IsComplete).ToList();
+        if (complete.Count == 0) return null;
+        return AcademicRules.RoundPercent(complete.Count(s => s.Passed), complete.Count);
     }
 
     // ---------- POST /api/college/courses and PUT /api/college/courses/{courseID} (college.manageCourses) ----------

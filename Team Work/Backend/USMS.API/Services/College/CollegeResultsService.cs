@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using USMS.API.Dtos.Colleges;
 using USMS.API.Dtos.Instructors;
+using USMS.API.Dtos.Shared;
 using USMS.API.Dtos.Students;
 using USMS.API.Infrastructure;
 using USMS.API.Services.Shared;
@@ -20,22 +21,23 @@ public class CollegeResultsService
     private readonly UsmsDbContext _db;
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
+    private readonly DeprivationService _deprivation;
 
-    public CollegeResultsService(UsmsDbContext db, ICurrentUser user, TermService terms)
+    public CollegeResultsService(UsmsDbContext db, ICurrentUser user, TermService terms, DeprivationService deprivation)
     {
         _db = db;
         _user = user;
         _terms = terms;
+        _deprivation = deprivation;
     }
 
-    private static decimal? Total(decimal? a, decimal? p, decimal? m, decimal? o, decimal? f)
-        => a is null || p is null || m is null || o is null || f is null
-            ? null
-            : Math.Round(a.Value + p.Value + m.Value + o.Value + f.Value, 1, MidpointRounding.AwayFromZero);
+    // Total of the marks the course uses; null until all of them are entered.
+    private static decimal? Total(MarkSheet sheet)
+        => sheet.IsComplete ? Math.Round(sheet.Total, 1, MidpointRounding.AwayFromZero) : null;
 
     // ---------- GET /api/college/results?level=&status= ----------
     // counts follow the level filter (not the status filter); passRate is null for Draft / Returned
-    // or when no row has all five marks.
+    // or when no row has all the marks the course uses.
 
     public async Task<ResultsListDto> ListAsync(AcademicLevel? level, ResultStatus? status)
     {
@@ -49,17 +51,19 @@ public class CollegeResultsService
             .OrderBy(o => o.Course.Code)
             .Select(o => new
             {
-                o.OfferingID, o.Course.Code, o.Course.Name, o.Course.Level, Instructor = o.InstructorStaff.NameEn,
-                o.ResultStatus,
-                Marks = o.Enrollments.Select(e => new { e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark }).ToList()
+                o.OfferingID, o.Course.Code, o.Course.Name, o.Course.Level, o.Course.ActivityType,
+                Instructor = o.InstructorStaff.NameEn, o.ResultStatus,
+                Marks = o.Enrollments.Select(e => new { e.EnrollmentID, e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark }).ToList()
             })
             .ToListAsync();
+        var offeringIds = rows.Select(r => r.OfferingID).ToList();
+        var deprived = await _deprivation.DeprivedAsync(_db.Enrollments.Where(e => offeringIds.Contains(e.OfferingID)));
 
-        int? PassRate(ResultStatus s, IEnumerable<decimal?> totals)
+        int? PassRate(ResultStatus s, IEnumerable<MarkSheet> sheets)
         {
             if (s is ResultStatus.Draft or ResultStatus.Returned) return null;
-            var complete = totals.Where(t => t is not null).Select(t => t!.Value).ToList();
-            return complete.Count == 0 ? null : AcademicRules.RoundPercent(complete.Count(t => t >= AcademicRules.PassMark), complete.Count);
+            var complete = sheets.Where(x => x.IsComplete).ToList();
+            return complete.Count == 0 ? null : AcademicRules.RoundPercent(complete.Count(x => x.Passed), complete.Count);
         }
 
         return new ResultsListDto
@@ -77,7 +81,9 @@ public class CollegeResultsService
             {
                 OfferingID = r.OfferingID, CourseCode = r.Code, CourseName = r.Name, Level = r.Level,
                 InstructorName = r.Instructor, StudentCount = r.Marks.Count, Status = r.ResultStatus,
-                PassRate = PassRate(r.ResultStatus, r.Marks.Select(m => Total(m.AttendanceMark, m.PracticalMark, m.MidtermMark, m.OralMark, m.FinalMark)))
+                PassRate = PassRate(r.ResultStatus, r.Marks.Select(m => MarkSheet.For(r.Name, r.ActivityType,
+                    new MarkValues(m.AttendanceMark, m.PracticalMark, m.MidtermMark, m.OralMark, m.FinalMark),
+                    deprived.Contains(m.EnrollmentID))))
             }).ToList()
         };
     }
@@ -91,7 +97,7 @@ public class CollegeResultsService
             .Where(x => x.OfferingID == offeringId && x.Course.CollegeCode == code)
             .Select(x => new
             {
-                x.OfferingID, x.Course.Code, x.Course.Name, x.Course.Level, x.Course.CreditHours,
+                x.OfferingID, x.Course.Code, x.Course.Name, x.Course.Level, x.Course.CreditHours, x.Course.ActivityType,
                 Instructor = x.InstructorStaff.NameEn, x.ResultStatus, x.ReturnReason, x.Term.AcademicYear, x.Term.TermName
             })
             .FirstOrDefaultAsync() ?? throw ApiException.NotFound("Course not found.");
@@ -106,15 +112,23 @@ public class CollegeResultsService
                 e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark
             })
             .ToListAsync();
+        var limits = AcademicRules.GetMarkLimits(o.Name, o.ActivityType);
+        var deprived = await _deprivation.DeprivedAsync(_db.Enrollments.Where(e => e.OfferingID == offeringId));
 
+        // A deprived student is F (0 grade points) whatever the total (rules 14 "FCAI bylaw").
         var rows = students.Select(s =>
         {
-            var total = Total(s.AttendanceMark, s.PracticalMark, s.MidtermMark, s.OralMark, s.FinalMark);
+            var sheet = new MarkSheet(limits,
+                new MarkValues(s.AttendanceMark, s.PracticalMark, s.MidtermMark, s.OralMark, s.FinalMark),
+                deprived.Contains(s.EnrollmentID));
+            var total = Total(sheet);
             string? letter = null, result = null;
             if (total is not null)
             {
-                var passed = total >= AcademicRules.PassMark;
-                letter = o.CreditHours == 0 ? (passed ? "P" : "F") : (scale.FirstOrDefault(g => total >= g.MinTotal) ?? scale.Last()).Letter;
+                var passed = sheet.Passed;
+                letter = o.CreditHours == 0 || sheet.Deprived
+                    ? (passed ? "P" : "F")
+                    : (scale.FirstOrDefault(g => total >= g.MinTotal) ?? scale.Last()).Letter;
                 result = passed ? "Passed" : "Failed";
             }
             return new ResultStudentDto
@@ -122,10 +136,13 @@ public class CollegeResultsService
                 EnrollmentID = s.EnrollmentID, StudentID = s.StudentID, LoginID = s.LoginID, NameEn = s.NameEn,
                 Marks = new MarksDto
                 {
-                    Attendance = s.AttendanceMark, Practical = s.PracticalMark, Midterm = s.MidtermMark,
-                    Oral = s.OralMark, Final = s.FinalMark
+                    Attendance = sheet.Effective(GradeComponent.Attendance),
+                    Practical = sheet.Effective(GradeComponent.Practical),
+                    Midterm = sheet.Effective(GradeComponent.Midterm),
+                    Oral = sheet.Effective(GradeComponent.Oral),
+                    Final = sheet.Effective(GradeComponent.Final)
                 },
-                Total = total, Letter = letter, Result = result
+                Total = total, Letter = letter, Result = result, Deprived = sheet.Deprived
             };
         }).ToList();
 
@@ -153,6 +170,7 @@ public class CollegeResultsService
             InstructorName = o.Instructor,
             Status = o.ResultStatus,
             ReturnReason = o.ResultStatus == ResultStatus.Returned ? o.ReturnReason : null,
+            Limits = MarkLimitsDto.From(limits),
             Summary = new ResultSummaryDto
             {
                 Passed = passedCount, Failed = failedCount,
@@ -219,6 +237,9 @@ public class CollegeResultsService
     public async Task<ResultDetailDto> CorrectAsync(int offeringId, CorrectionRequest body)
     {
         await LoadForActionAsync(offeringId, ResultStatus.Published);
+        var course = await _db.CourseOfferings.AsNoTracking().Where(o => o.OfferingID == offeringId)
+            .Select(o => new { o.Course.Name, o.Course.ActivityType }).FirstAsync();
+        var limits = AcademicRules.GetMarkLimits(course.Name, course.ActivityType);
 
         var v = new FieldValidator();
         var reason = v.Required(body.Reason, "reason", CorrectionReasonMessage, 300);
@@ -240,8 +261,12 @@ public class CollegeResultsService
                 v.Add($"changes[{i}].component", "Choose Attendance, Practical, Midterm, Oral or Final.");
                 continue;
             }
-            var max = Limit(c.Component.Value);
+            var max = limits[c.Component.Value];
             if (c.NewMark is null) v.Add($"changes[{i}].newMark", "Enter the new mark.");
+            else if (max == 0) v.Add($"changes[{i}].newMark", $"This course has no {c.Component.Value.ToString().ToLowerInvariant()} mark.");
+            else if (c.Component == GradeComponent.Final && c.NewMark != 0 && enrollment is not null
+                     && (await _deprivation.DeprivedAsync(new[] { enrollment.EnrollmentID })).Count > 0)
+                v.Add($"changes[{i}].newMark", "The student is deprived of the final exam.");
             else if (c.NewMark < 0 || c.NewMark > max) v.Add($"changes[{i}].newMark", $"The mark must be between 0 and {max:0}.");
             else if (decimal.Round(c.NewMark.Value, 1) != c.NewMark.Value) v.Add($"changes[{i}].newMark", "The mark can have one decimal place only.");
         }
@@ -272,15 +297,6 @@ public class CollegeResultsService
 
         return await GetAsync(offeringId);
     }
-
-    private static decimal Limit(GradeComponent c) => c switch
-    {
-        GradeComponent.Attendance => AcademicRules.MaxAttendanceMark,
-        GradeComponent.Practical => AcademicRules.MaxPracticalMark,
-        GradeComponent.Midterm => AcademicRules.MaxMidtermMark,
-        GradeComponent.Oral => AcademicRules.MaxOralMark,
-        _ => AcademicRules.MaxFinalMark
-    };
 
     private static decimal? Get(Enrollment e, GradeComponent c) => c switch
     {

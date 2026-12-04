@@ -14,15 +14,21 @@ public class SuccessRate
 }
 
 // Success rate of course results (9o, 9t, Q25, Q26): over the offerings whose results are
-// Approved or Published, every enrollment with all five marks counts; passed = total 60 or more.
+// Approved or Published, every enrollment with all the marks its course uses counts;
+// passed = total 50 or more and not deprived (rules 14 "FCAI bylaw").
 // Used by the College Admin dashboard and every University Admin page.
 public class SuccessRateService
 {
     public static readonly ResultStatus[] AssessedStatuses = { ResultStatus.Approved, ResultStatus.Published };
 
     private readonly UsmsDbContext _db;
+    private readonly MarkSheetService _sheets;
 
-    public SuccessRateService(UsmsDbContext db) => _db = db;
+    public SuccessRateService(UsmsDbContext db, MarkSheetService sheets)
+    {
+        _db = db;
+        _sheets = sheets;
+    }
 
     // Per college for one term (colleges with no assessed offering are not in the dictionary).
     public async Task<Dictionary<string, SuccessRate>> ForTermAsync(int termId, string? collegeCode = null)
@@ -36,21 +42,19 @@ public class SuccessRateService
             .Select(g => new { College = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var totals = await offerings
-            .SelectMany(o => o.Enrollments)
-            .Where(e => e.AttendanceMark != null && e.PracticalMark != null && e.MidtermMark != null
-                        && e.OralMark != null && e.FinalMark != null)
-            .Select(e => new
-            {
-                College = e.Offering.Course.CollegeCode,
-                Total = e.AttendanceMark!.Value + e.PracticalMark!.Value + e.MidtermMark!.Value + e.OralMark!.Value + e.FinalMark!.Value
-            })
-            .ToListAsync();
+        var enrollments = offerings.SelectMany(o => o.Enrollments);
+        var sheets = await _sheets.ByEnrollmentAsync(enrollments);
+        var totals = (await enrollments
+            .Select(e => new { e.EnrollmentID, College = e.Offering.Course.CollegeCode })
+            .ToListAsync())
+            .Where(e => sheets[e.EnrollmentID].IsComplete)
+            .Select(e => new { e.College, sheets[e.EnrollmentID].Passed })
+            .ToList();
 
         return courseCounts.ToDictionary(c => c.College, c =>
         {
             var mine = totals.Where(t => t.College == c.College).ToList();
-            var passed = mine.Count(t => t.Total >= AcademicRules.PassMark);
+            var passed = mine.Count(t => t.Passed);
             return new SuccessRate { Passed = passed, Failed = mine.Count - passed, CourseCount = c.Count };
         });
     }

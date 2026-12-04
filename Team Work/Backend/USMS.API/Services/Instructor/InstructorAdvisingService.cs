@@ -37,11 +37,13 @@ public class InstructorAdvisingService
     private readonly CreditLimitService _creditLimits;
     private readonly StudentContextService _students;
     private readonly StudentRegistrationService _registration;
+    private readonly DeprivationService _deprivation;
 
     public InstructorAdvisingService(UsmsDbContext db, InstructorContextService instructors, TermService terms,
         AcademicRecordService records, AttendanceService attendance, CreditLimitService creditLimits,
-        StudentContextService students, StudentRegistrationService registration)
+        StudentContextService students, StudentRegistrationService registration, DeprivationService deprivation)
     {
+        _deprivation = deprivation;
         _db = db;
         _instructors = instructors;
         _terms = terms;
@@ -126,6 +128,7 @@ public class InstructorAdvisingService
         var limit = await _creditLimits.GetAsync(student.CollegeCode, record.CumulativeGPA);
         var enrollments = await _students.GetEnrollmentsAsync(studentId, term.TermID);
         var byEnrollment = await _attendance.ByEnrollmentAsync(enrollments.Select(e => e.EnrollmentID).ToList());
+        var deprived = await _deprivation.DeprivedAsync(enrollments.Select(e => e.EnrollmentID).ToList());
         var overall = (await _attendance.TermTotalsByStudentAsync(new[] { studentId }, term.TermID))[studentId];
         var registered = await _db.RegistrationForms.AnyAsync(f => f.StudentID == studentId && f.TermID == term.TermID);
         var earned = record.TotalEarnedHours;
@@ -165,7 +168,8 @@ public class InstructorAdvisingService
                     CourseCode = e.CourseCode, CourseName = e.CourseName, CreditHours = e.CreditHours,
                     GroupType = e.GroupType, GroupNumber = e.GroupNumber,
                     AttendancePercent = totals.Total == 0 ? null : totals.Percent,
-                    AttendanceStatus = AcademicRules.AttendanceStatus(totals.Percent, totals.Total, student.AttendanceWarningPct)
+                    AttendanceStatus = AcademicRules.AttendanceStatus(totals.Percent, totals.Total, student.AttendanceWarningPct),
+                    Deprived = deprived.Contains(e.EnrollmentID)
                 };
             }).ToList(),
             PreviousTerms = record.PublishedTerms.Select(t => new PreviousTermDto
@@ -174,7 +178,8 @@ public class InstructorAdvisingService
                 TermName = t.TermName,
                 Courses = t.Courses.Select(c => new TranscriptCourseDto
                 {
-                    CourseCode = c.CourseCode, CourseName = c.CourseName, CreditHours = c.CreditHours, Letter = c.Letter
+                    CourseCode = c.CourseCode, CourseName = c.CourseName, CreditHours = c.CreditHours, Letter = c.Letter,
+                    Passed = c.Passed
                 }).ToList(),
                 SemesterGPA = t.SemesterGPA
             }).ToList()

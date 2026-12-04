@@ -20,11 +20,13 @@ public class InstructorPagesService
     private readonly TermService _terms;
     private readonly AcademicRecordService _records;
     private readonly AttendanceService _attendance;
+    private readonly DeprivationService _deprivation;
 
     public InstructorPagesService(UsmsDbContext db, InstructorContextService instructors,
         InstructorAdvisingService advising, TermService terms, AcademicRecordService records,
-        AttendanceService attendance)
+        AttendanceService attendance, DeprivationService deprivation)
     {
+        _deprivation = deprivation;
         _db = db;
         _instructors = instructors;
         _advising = advising;
@@ -55,17 +57,22 @@ public class InstructorPagesService
             .OrderBy(o => o.LectureStart)
             .ToList();
 
-        // Empty Attendance / Practical / Midterm / Oral marks of the Draft offerings (the final is not counted).
-        var draftIds = offerings.Where(o => o.ResultStatus == ResultStatus.Draft).Select(o => o.OfferingID).ToList();
-        var pending = await _db.Enrollments.AsNoTracking()
+        // Empty marks of the Draft offerings: the components the course uses, except the Final.
+        var drafts = offerings.Where(o => o.ResultStatus == ResultStatus.Draft)
+            .ToDictionary(o => o.OfferingID, o => AcademicRules.GetMarkLimits(o.CourseName, o.ActivityType));
+        var draftIds = drafts.Keys.ToList();
+        var pending = (await _db.Enrollments.AsNoTracking()
             .Where(e => draftIds.Contains(e.OfferingID))
+            .Select(e => new { e.OfferingID, e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark })
+            .ToListAsync())
             .Select(e => new
             {
                 e.OfferingID,
-                Empty = (e.AttendanceMark == null ? 1 : 0) + (e.PracticalMark == null ? 1 : 0)
-                        + (e.MidtermMark == null ? 1 : 0) + (e.OralMark == null ? 1 : 0)
+                Empty = new MarkSheet(drafts[e.OfferingID],
+                    new MarkValues(e.AttendanceMark, e.PracticalMark, e.MidtermMark, e.OralMark, e.FinalMark), false)
+                    .MissingCount(exceptFinal: true)
             })
-            .ToListAsync();
+            .ToList();
 
         // Pulse over the advisees: attendance below 80 (only with recorded sessions),
         // cumulative GPA below 2.50 (only with a published result), no saved form this term.
@@ -217,6 +224,7 @@ public class InstructorPagesService
 
         var records = await _records.GetManyAsync(students.Select(s => s.StudentID).ToList());
         var totals = await _attendance.ByEnrollmentAsync(students.Select(s => s.EnrollmentID).ToList());
+        var deprived = await _deprivation.DeprivedAsync(students.Select(s => s.EnrollmentID).ToList());
 
         return new CourseDetailsDto
         {
@@ -247,7 +255,8 @@ public class InstructorPagesService
                     DepartmentName = s.DepartmentName, GroupNumber = s.GroupNumber,
                     CumulativeGPA = records[s.StudentID].CumulativeGPA,
                     AttendancePercent = t.Total == 0 ? null : t.Percent,
-                    AttendanceStatus = AcademicRules.AttendanceStatus(t.Percent, t.Total, instructor.AttendanceWarningPct)
+                    AttendanceStatus = AcademicRules.AttendanceStatus(t.Percent, t.Total, instructor.AttendanceWarningPct),
+                    Deprived = deprived.Contains(s.EnrollmentID)
                 };
             }).ToList()
         };
