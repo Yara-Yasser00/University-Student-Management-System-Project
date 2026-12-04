@@ -35,6 +35,7 @@ public class CollegeScheduleService
         public string Kind { get; init; } = null!;          // Lecture / Section / Lab
         public string CourseCode { get; init; } = null!;
         public AcademicLevel Level { get; init; }
+        public List<int> DepartmentIDs { get; init; } = new();   // empty = general course
         public byte? GroupNumber { get; init; }
         public WeekDay Day { get; init; }
         public TimeOnly Start { get; init; }
@@ -52,6 +53,7 @@ public class CollegeScheduleService
             {
                 o.OfferingID, o.Course.Code, o.Course.Level, o.Course.CreditHours, o.LectureDay, o.LectureStart,
                 o.LectureRoomCode, o.InstructorStaffID, Instructor = o.InstructorStaff.NameEn,
+                DepartmentIDs = o.Course.DepartmentCourses.Select(d => d.DepartmentID).ToList(),
                 Groups = o.ClassGroups.Select(g => new
                 {
                     g.GroupID, g.GroupType, g.GroupNumber, g.Day, g.StartTime, g.RoomCode, g.TAStaffID, Ta = g.TAStaff.NameEn
@@ -64,14 +66,15 @@ public class CollegeScheduleService
         {
             list.Add(new Booking
             {
-                OfferingID = o.OfferingID, Kind = "Lecture", CourseCode = o.Code, Level = o.Level, Day = o.LectureDay,
+                OfferingID = o.OfferingID, Kind = "Lecture", CourseCode = o.Code, Level = o.Level,
+                DepartmentIDs = o.DepartmentIDs, Day = o.LectureDay,
                 Start = o.LectureStart, End = AcademicRules.LectureEnd(o.LectureStart, o.CreditHours),
                 RoomCode = o.LectureRoomCode, StaffID = o.InstructorStaffID, StaffName = o.Instructor
             });
             list.AddRange(o.Groups.Select(g => new Booking
             {
                 OfferingID = o.OfferingID, GroupID = g.GroupID, Kind = g.GroupType.ToString(), CourseCode = o.Code,
-                Level = o.Level, GroupNumber = g.GroupNumber, Day = g.Day, Start = g.StartTime,
+                Level = o.Level, DepartmentIDs = o.DepartmentIDs, GroupNumber = g.GroupNumber, Day = g.Day, Start = g.StartTime,
                 End = AcademicRules.GroupEnd(g.StartTime), RoomCode = g.RoomCode, StaffID = g.TAStaffID, StaffName = g.Ta
             }));
         }
@@ -129,7 +132,8 @@ public class CollegeScheduleService
                 .OrderBy(b => b.Day).ThenBy(b => b.Start)
                 .Select(b => new BookingDto
                 {
-                    Kind = b.Kind, CourseCode = b.CourseCode, Level = b.Level, GroupNumber = b.GroupNumber, Day = b.Day,
+                    Kind = b.Kind, CourseCode = b.CourseCode, Level = b.Level, DepartmentIDs = b.DepartmentIDs,
+                    GroupNumber = b.GroupNumber, Day = b.Day,
                     StartTime = b.Start, EndTime = b.End, RoomCode = b.RoomCode, StaffID = b.StaffID
                 }).ToList()
         };
@@ -210,7 +214,7 @@ public class CollegeScheduleService
 
         var end = AcademicRules.LectureEnd(body.LectureStart!.Value, course!.CreditHours);
         var conflicts = Check(await BookingsAsync(code, term.TermID), offeringId: 0, groupId: null,
-            course.Code, course.Level, "Lecture", null, body.LectureDay!.Value, body.LectureStart.Value, end,
+            course.Code, course.Level, DepartmentIdsOf(course), "Lecture", null, body.LectureDay!.Value, body.LectureStart.Value, end,
             room.RoomCode, body.InstructorStaffID!.Value, StaffIsTa: false,
             needed: 0, roomCapacity: room.Capacity);
         ThrowIfConflicts(conflicts);
@@ -246,7 +250,7 @@ public class CollegeScheduleService
         var enrolled = await _db.Enrollments.CountAsync(e => e.OfferingID == offeringId);
         var end = AcademicRules.LectureEnd(body.LectureStart!.Value, offering.Course.CreditHours);
         var conflicts = Check(await BookingsAsync(code, term.TermID), offeringId, groupId: null,
-            offering.Course.Code, offering.Course.Level, "Lecture", null, body.LectureDay!.Value, body.LectureStart.Value, end,
+            offering.Course.Code, offering.Course.Level, DepartmentIdsOf(offering.Course), "Lecture", null, body.LectureDay!.Value, body.LectureStart.Value, end,
             room.RoomCode, body.InstructorStaffID!.Value, StaffIsTa: false, needed: enrolled, roomCapacity: room.Capacity);
         ThrowIfConflicts(conflicts);
 
@@ -307,7 +311,8 @@ public class CollegeScheduleService
         if (body.OfferingID is null)
             throw ApiException.Validation(new Dictionary<string, string> { ["offeringID"] = "Choose a course." });
 
-        var offering = await _db.CourseOfferings.Include(o => o.Course).Include(o => o.ClassGroups)
+        var offering = await _db.CourseOfferings.Include(o => o.Course).ThenInclude(c => c.DepartmentCourses)
+                           .Include(o => o.ClassGroups)
                            .FirstOrDefaultAsync(o => o.OfferingID == body.OfferingID && o.TermID == term.TermID
                                                      && o.Course.CollegeCode == code)
                        ?? throw ApiException.NotFound("Offering not found.");
@@ -319,7 +324,7 @@ public class CollegeScheduleService
 
         var number = (byte)(offering.ClassGroups.Count == 0 ? 1 : offering.ClassGroups.Max(g => g.GroupNumber) + 1);
         var conflicts = Check(await BookingsAsync(code, term.TermID), offering.OfferingID, groupId: 0,
-            offering.Course.Code, offering.Course.Level, groupType.ToString(), number, body.Day!.Value, body.StartTime!.Value,
+            offering.Course.Code, offering.Course.Level, DepartmentIdsOf(offering.Course), groupType.ToString(), number, body.Day!.Value, body.StartTime!.Value,
             AcademicRules.GroupEnd(body.StartTime.Value), room.RoomCode, body.TaStaffID!.Value, StaffIsTa: true,
             needed: body.SeatCapacity!.Value, roomCapacity: room.Capacity);
         ThrowIfConflicts(conflicts);
@@ -342,7 +347,7 @@ public class CollegeScheduleService
     {
         var code = _user.RequiredCollegeCode;
         var term = await _terms.GetCurrentAsync();
-        var group = await _db.ClassGroups.Include(g => g.Offering).ThenInclude(o => o.Course)
+        var group = await _db.ClassGroups.Include(g => g.Offering).ThenInclude(o => o.Course).ThenInclude(c => c.DepartmentCourses)
                         .FirstOrDefaultAsync(g => g.GroupID == groupId && g.Offering.TermID == term.TermID
                                                   && g.Offering.Course.CollegeCode == code)
                     ?? throw ApiException.NotFound("Group not found.");
@@ -355,7 +360,8 @@ public class CollegeScheduleService
         v.ThrowIfAny();
 
         var conflicts = Check(await BookingsAsync(code, term.TermID), group.OfferingID, groupId,
-            group.Offering.Course.Code, group.Offering.Course.Level, group.GroupType.ToString(), group.GroupNumber,
+            group.Offering.Course.Code, group.Offering.Course.Level, DepartmentIdsOf(group.Offering.Course),
+            group.GroupType.ToString(), group.GroupNumber,
             body.Day!.Value, body.StartTime!.Value, AcademicRules.GroupEnd(body.StartTime.Value), room.RoomCode,
             body.TaStaffID!.Value, StaffIsTa: true, needed: body.SeatCapacity!.Value, roomCapacity: room.Capacity);
         ThrowIfConflicts(conflicts);
@@ -468,12 +474,13 @@ public class CollegeScheduleService
 
     // ---------- Conflicts ----------
     // room: the same room at overlapping times; instructor / ta: the same person at overlapping times;
-    // level: another course of the same level (its lecture; for a new lecture also its groups);
+    // level: another course of the same level that a student could take with this one (one of the two is
+    // general, or they share a department; its lecture; for a new lecture also its groups);
     // same course: a group against its own lecture (type "level", the students of the course);
     // capacity: more students than the room seats.
 
     private static List<Dictionary<string, object?>> Check(List<Booking> all, int offeringId, int? groupId,
-        string courseCode, AcademicLevel level, string kind, byte? groupNumber, WeekDay day, TimeOnly start, TimeOnly end,
+        string courseCode, AcademicLevel level, IReadOnlyCollection<int> departmentIds, string kind, byte? groupNumber, WeekDay day, TimeOnly start, TimeOnly end,
         string roomCode, int staffId, bool StaffIsTa, int needed, short roomCapacity)
     {
         // Skip the item that is being changed.
@@ -503,7 +510,8 @@ public class CollegeScheduleService
                     conflicts.Add(Conflict("level", courseCode, b.CourseCode, day, from, to,
                         $"This overlaps the {b.CourseCode} {b.Kind.ToLowerInvariant()} {when}."));
             }
-            else if (b.Level == level && (isLecture || b.GroupID is null))
+            else if (b.Level == level && (isLecture || b.GroupID is null)
+                     && AcademicRules.CanShareStudents(departmentIds, b.DepartmentIDs))
             {
                 conflicts.Add(Conflict("level", courseCode, b.CourseCode, day, from, to,
                     $"{level} students have the {b.CourseCode} {b.Kind.ToLowerInvariant()} {when}."));
@@ -519,6 +527,9 @@ public class CollegeScheduleService
 
         return conflicts;
     }
+
+    private static List<int> DepartmentIdsOf(Course course)
+        => course.DepartmentCourses.Select(d => d.DepartmentID).ToList();
 
     private static Dictionary<string, object?> Conflict(string type, string first, string? second, WeekDay day,
         TimeOnly from, TimeOnly to, string message) => new()

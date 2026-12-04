@@ -25,6 +25,7 @@ public class ExamSlot
     public int ExamID { get; init; }              // 0 for an exam that is not saved yet
     public string CourseCode { get; init; } = null!;
     public AcademicLevel Level { get; init; }
+    public List<int> DepartmentIDs { get; init; } = new();   // empty = general course
     public DateOnly ExamDate { get; init; }
     public TimeOnly StartTime { get; init; }
     public TimeOnly EndTime { get; init; }
@@ -35,7 +36,7 @@ public class ExamSlot
 
 // Exam conflicts of one college, term and exam type (9s, 9o "ExamConflicts"):
 // the same room at overlapping times (room), two exams of the same level at overlapping
-// times (level), registered students above the room capacity (capacity).
+// times that a student could have together: one course is general or both share a department (level), registered students above the room capacity (capacity).
 // The messages are the display sentences of the Exams page (9n "Conflicts").
 public class ExamConflictService
 {
@@ -49,6 +50,7 @@ public class ExamConflictService
             .Select(x => new ExamSlot
             {
                 ExamID = x.ExamID, CourseCode = x.Offering.Course.Code, Level = x.Offering.Course.Level,
+                DepartmentIDs = x.Offering.Course.DepartmentCourses.Select(d => d.DepartmentID).ToList(),
                 ExamDate = x.ExamDate, StartTime = x.StartTime, EndTime = x.EndTime,
                 RoomCode = x.RoomCode, Capacity = x.Room.Capacity, Registered = x.Offering.Enrollments.Count()
             })
@@ -96,7 +98,7 @@ public class ExamConflictService
                         Message = $"{x.RoomCode} is booked for {y.CourseCode} at the same time on {date}.",
                         FirstExamID = x.ExamID, SecondExamID = y.ExamID
                     });
-                if (x.Level == y.Level)
+                if (x.Level == y.Level && AcademicRules.CanShareStudents(x.DepartmentIDs, y.DepartmentIDs))
                     conflicts.Add(new ExamConflict
                     {
                         Type = "level", First = x.CourseCode, Second = y.CourseCode, Date = x.ExamDate, From = from, To = to,

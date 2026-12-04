@@ -184,9 +184,11 @@ public class CollegeExamService
     private async Task ThrowOnConflictAsync(string code, int termId, ExamType type, int examId, Course course,
         ExamSaveRequest body, Room room, int registered)
     {
+        var departmentIds = await _db.DepartmentCourses.AsNoTracking()
+            .Where(d => d.CourseID == course.CourseID).Select(d => d.DepartmentID).ToListAsync();
         var candidate = new ExamSlot
         {
-            ExamID = examId, CourseCode = course.Code, Level = course.Level, ExamDate = body.ExamDate!.Value,
+            ExamID = examId, CourseCode = course.Code, Level = course.Level, DepartmentIDs = departmentIds, ExamDate = body.ExamDate!.Value,
             StartTime = body.StartTime!.Value, EndTime = body.EndTime!.Value, RoomCode = room.RoomCode,
             Capacity = room.Capacity, Registered = registered
         };

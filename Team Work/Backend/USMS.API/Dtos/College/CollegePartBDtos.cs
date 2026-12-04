@@ -64,6 +64,7 @@ public class BookingDto
     public string Kind { get; set; } = null!; // Lecture / Section / Lab
     public string CourseCode { get; set; } = null!;
     public AcademicLevel Level { get; set; }
+    public List<int> DepartmentIDs { get; set; } = new(); // empty = general course
     public byte? GroupNumber { get; set; }
     public WeekDay Day { get; set; }
     public TimeOnly StartTime { get; set; }

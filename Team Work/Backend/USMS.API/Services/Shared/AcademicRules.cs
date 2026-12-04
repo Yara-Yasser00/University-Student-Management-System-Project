@@ -37,6 +37,11 @@ public static class AcademicRules
 
     public static readonly AcademicLevel[] GeneralDivisionLevels = { AcademicLevel.Freshman, AcademicLevel.Sophomore };
 
+    // Level conflict rule (9r, 9s): two courses of the same level can have the same student only when
+    // one of them is general (no department) or both are offered to at least one same department (rules 9.1).
+    public static bool CanShareStudents(IReadOnlyCollection<int> departmentIds, IReadOnlyCollection<int> otherDepartmentIds)
+        => departmentIds.Count == 0 || otherDepartmentIds.Count == 0 || departmentIds.Intersect(otherDepartmentIds).Any();
+
     // Cairo day of week → WeekDay (no Friday).
     public static WeekDay? ToWeekDay(DayOfWeek day) => day switch
     {
