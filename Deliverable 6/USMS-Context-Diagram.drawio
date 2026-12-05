@@ -1,0 +1,53 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="h4yvIHa9QqLI5oTHWDWr" name="Context">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-1" value="«system»&lt;br&gt;USMS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="380" y="330" width="320" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-2" value="Student" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="345" width="160" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-3" value="College Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="900" y="345" width="160" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-4" value="Instructor" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="360" y="100" width="160" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-5" value="University Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="560" y="100" width="160" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-6" value="«system»&lt;br&gt;SQL Server Database" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1BA1E2;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="610" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-7" value="registration request,&lt;br&gt;schedule, attendance, results" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;fontSize=12;fontColor=#000000;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gKrCi1rXUHncOmhhm3pp-2" target="gKrCi1rXUHncOmhhm3pp-1">
+          <mxGeometry x="0" width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="0" y="-25" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-8" value="rules, schedules, exams,&lt;br&gt;results, statistics" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;fontSize=12;fontColor=#000000;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gKrCi1rXUHncOmhhm3pp-1" target="gKrCi1rXUHncOmhhm3pp-3">
+          <mxGeometry x="0" width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="0" y="-25" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-9" value="attendance, grades,&lt;br&gt;form review, advisees" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;fontSize=12;fontColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.1875;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gKrCi1rXUHncOmhhm3pp-4" target="gKrCi1rXUHncOmhhm3pp-1">
+          <mxGeometry x="0" width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="-66" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-10" value="colleges, college admins,&lt;br&gt;permissions, statistics" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;fontSize=12;fontColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8125;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gKrCi1rXUHncOmhhm3pp-5" target="gKrCi1rXUHncOmhhm3pp-1">
+          <mxGeometry x="0" width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="74" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gKrCi1rXUHncOmhhm3pp-11" value="read and save data" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;fontSize=12;fontColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gKrCi1rXUHncOmhhm3pp-1" target="gKrCi1rXUHncOmhhm3pp-6">
+          <mxGeometry x="0" width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="55" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
