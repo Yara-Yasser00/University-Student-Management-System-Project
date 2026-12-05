@@ -1,0 +1,60 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-course-not-found">
+      <h3>Course not found</h3>
+      <button class="btn-secondary" (click)="backToCourses()" data-testid="button-back-courses">Back to courses</button>
+    </section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-course-record-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-course-record-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" [title]="v.title" [description]="v.description">
+      <div appPageHeadingAction class="action-row">
+        <button class="btn-secondary" (click)="backToScope()" data-testid="button-back-scope"><svg lucideArrowLeft [size]="15"></svg>{{ v.back }}</button>
+        <button class="btn-primary" (click)="edit()" data-testid="button-edit-course"><svg lucidePencil [size]="15"></svg>Edit</button>
+      </div>
+    </app-page-heading>
+    <app-info-strip [fields]="v.fields" />
+    <div class="ca-grid-2">
+      <section class="panel table-panel" data-testid="panel-course-this-term">
+        <div class="section-heading">
+          <div><p class="eyebrow">{{ term() }}</p><h2>This term</h2></div>
+          <app-status-pill [status]="v.meetings ? 'Scheduled' : 'Not offered'" />
+        </div>
+        @if (v.meetings; as meetings) {
+          <div class="table-wrap instructor-table-wrap">
+            <table class="data-table instructor-table">
+              <thead><tr><th>Meeting</th><th>Taught by</th><th>Time</th><th>Room</th></tr></thead>
+              <tbody>
+                @for (row of meetings; track row.key) {
+                  <tr><td><strong>{{ row.meeting }}</strong></td><td>{{ row.taughtBy }}</td><td class="nowrap">{{ row.time }}</td><td>{{ row.room }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <app-empty-state [icon]="calendarIcon" heading="Not offered this term" detail="Schedule it from the Lecture Schedule page." />
+        }
+      </section>
+      <section class="panel table-panel" data-testid="panel-course-results">
+        <div class="section-heading"><div><p class="eyebrow">Performance</p><h2>Enrollment and results</h2></div></div>
+        <div class="ca-success">
+          @if (v.rate !== null) {
+            <app-ring [value]="v.rate" label="passed" />
+          } @else {
+            <span class="attendance-ring" style="background: hsl(var(--secondary))" data-testid="ring-empty"><span><strong>{{ v.rateText }}</strong><small>passed</small></span></span>
+          }
+          <div class="ca-success-copy">
+            <div>Enrolled this term<strong data-testid="text-course-enrolled">{{ v.enrolled }}</strong></div>
+            <div>Pass rate last term<strong data-testid="text-course-pass-rate">{{ v.rateText }}</strong></div>
+            <small data-testid="text-course-results-note">{{ v.rate === null ? noResultsNote : lastTermNote }}</small>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+</div>
+
+@if (editing() && editRow(); as row) {
+  <app-course-form-dialog [record]="row" [scopeName]="view()?.scopeName ?? ''" [departmentID]="view()?.departmentID ?? null" [departments]="departments()" (closed)="editing.set(false)" (saved)="onSaved()" />
+}

@@ -1,0 +1,92 @@
+<div class="portal-content uni-permissions-page" [attr.aria-busy]="loading()">
+  <app-page-heading eyebrow="Hurghada University · Access control" title="Permissions" description="Choose what each role can do in the portal. Changes apply to every college.">
+    <button appPageHeadingAction class="btn-secondary" [disabled]="!rows()" (click)="confirm.set('reset')" data-testid="button-reset-permissions"><svg lucideRotateCcw [size]="15"></svg>Reset to defaults</button>
+  </app-page-heading>
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-permissions-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-permissions-retry">Try again</button>
+  } @else if (rows()) {
+    @if (done()) {
+      <div class="notice notice-info" role="status" data-testid="notice-permissions-saved"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ savedText }}</span></div>
+    }
+    <div class="level-tabs" role="tablist" aria-label="Role">
+      @for (item of tabs(); track item.role) {
+        <button type="button" role="tab" [attr.aria-selected]="tab() === item.role" [class.active]="tab() === item.role" (click)="tab.set(item.role)" [attr.data-testid]="'tab-perm-' + item.role">{{ item.label }}<small [attr.data-testid]="'text-tab-caption-' + item.role">{{ item.caption }}</small></button>
+      }
+    </div>
+    @if (saveError()) {
+      <div class="notice notice-warn" role="alert" data-testid="notice-permissions-save-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ saveError() }}</span></div>
+    }
+    @if (hint()) {
+      <div class="notice notice-warn" data-testid="notice-permissions-dependents"><svg lucideAlertTriangle [size]="16"></svg><span>{{ hint() }}</span></div>
+    }
+    @for (group of groups(); track group.name) {
+      <section class="panel table-panel uni-perm-group" [attr.data-testid]="'group-' + group.name">
+        <div class="section-heading"><div><p class="eyebrow">{{ roleText[tab()] }}</p><h2>{{ group.name }}</h2></div></div>
+        <div class="uni-perm-list">
+          @for (item of group.rows; track item.row.permissionKey) {
+            <div class="uni-perm-row" [class.changed]="item.changed" [attr.data-testid]="'row-perm-' + item.row.permissionKey">
+              <div class="uni-perm-copy">
+                <strong>{{ item.row.label }}@if (item.row.isLocked) {<span class="controlled-tag" data-testid="tag-required"><svg lucideLockKeyhole [size]="11"></svg>Required</span>}@if (item.changed) {<span class="uni-changed-tag" data-testid="tag-unsaved">Unsaved</span>}</strong>
+                @if (item.row.description) {<small>{{ item.row.description }}</small>}
+                @if (item.requiresText) {<small class="uni-requires" [class.blocked]="item.blocked" data-testid="text-requires">{{ item.requiresText }}</small>}
+              </div>
+              <button type="button" role="switch" class="uni-switch" [class.on]="item.on" [attr.aria-checked]="item.on" [attr.aria-label]="item.row.label" [disabled]="item.row.isLocked || item.blocked" (click)="toggle(item.row)" [attr.data-testid]="'switch-' + item.row.permissionKey"><i></i></button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <section class="panel table-panel" data-testid="panel-change-log">
+    <div class="section-heading"><div><p class="eyebrow">Audit</p><h2>Change log</h2></div><svg lucideHistory [size]="19" class="muted-icon"></svg></div>
+    @if (logError()) {
+      <div class="notice notice-warn" role="alert" data-testid="text-change-log-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ logError() }}</span></div>
+      <button type="button" class="btn-secondary" (click)="loadLog()" data-testid="button-change-log-retry">Try again</button>
+    } @else if (log(); as items) {
+      @if (items.length) {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Changed by</th><th>Role</th><th>Permission</th><th>Change</th></tr></thead>
+            <tbody>
+              @for (entry of items; track entry.changeID) {
+                <tr [attr.data-testid]="'row-log-' + entry.changeID">
+                  <td class="nowrap">{{ timeText(entry.changedAt) }}</td>
+                  <td>{{ entry.changedByName }}</td>
+                  <td>{{ roleText[entry.role] ?? entry.role }}</td>
+                  <td>{{ entry.permissionLabel }}</td>
+                  <td><app-status-pill [status]="entry.newIsEnabled ? 'Active' : 'Inactive'" /> <span class="ins-muted">{{ entry.newIsEnabled ? 'Turned on' : 'Turned off' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="ins-muted" data-testid="text-change-log-empty">{{ noChanges }}</p>
+      }
+    }
+  </section>
+</div>
+
+@if (changes().length) {
+  <div class="uni-savebar" role="region" aria-label="Unsaved changes" data-testid="savebar-permissions">
+    <span data-testid="text-unsaved-count">{{ changeCount() }}</span>
+    <div class="action-row">
+      <button class="btn-secondary" [disabled]="saving()" (click)="discard()" data-testid="button-discard-permissions">Discard</button>
+      <button class="btn-primary" [disabled]="saving()" (click)="saveError.set(''); confirm.set('save')" data-testid="button-save-permissions"><svg lucideSave [size]="15"></svg>Save changes</button>
+    </div>
+  </div>
+}
+@if (confirm() === 'save') {
+  <app-confirm title="Save permission changes?" body="These changes apply to every college immediately." confirmLabel="Save changes" [confirmDisabled]="saving()" (cancel)="confirm.set(null)" (confirm)="save()">
+    <ul class="uni-change-list" data-testid="list-permission-changes">
+      @for (change of changes(); track change.row.permissionKey) {
+        <li><span>{{ roleText[change.row.role] }}</span>{{ change.row.label }}<app-status-pill [status]="change.isEnabled ? 'Active' : 'Inactive'" /></li>
+      }
+    </ul>
+  </app-confirm>
+}
+@if (confirm() === 'reset') {
+  <app-confirm title="Reset all permissions to defaults?" body="All roles return to the default permissions. You can review the changes before saving." confirmLabel="Reset" [danger]="true" (cancel)="confirm.set(null)" (confirm)="reset()" />
+}

@@ -1,0 +1,54 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  <app-page-heading [eyebrow]="eyebrow()" title="Departments" description="Departments, their heads, students and courses. Department students are Junior and Senior; Freshman and Sophomore students are in the General Division.">
+    <button appPageHeadingAction class="btn-primary" (click)="form.set('add')" data-testid="button-add-department"><svg lucidePlus [size]="16"></svg>Add department</button>
+  </app-page-heading>
+  <section class="panel table-panel">
+    <div class="directory-toolbar">
+      <div class="search-field wide"><svg lucideSearch [size]="16"></svg><input [value]="search()" (input)="onSearch($event)" placeholder="Search departments" aria-label="Search departments" data-testid="input-department-search" /></div>
+      <span class="result-count" data-testid="text-department-count">{{ count() }}</span>
+    </div>
+    @if (error()) {
+      <div class="notice notice-warn" role="alert" data-testid="text-departments-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+      <button type="button" class="btn-secondary" (click)="load()" data-testid="button-departments-retry">Try again</button>
+    } @else if (items()) {
+      <div class="table-wrap instructor-table-wrap">
+        <table class="data-table instructor-table">
+          <colgroup><col style="width: 26%" /><col style="width: 22%" /><col style="width: 11%" /><col style="width: 11%" /><col style="width: 11%" /><col style="width: 9%" /><col style="width: 10%" /></colgroup>
+          <thead><tr><th>Department</th><th>Head of Department</th><th>Students</th><th>Courses</th><th>Instructors</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (row of rows(); track row.departmentID) {
+              <tr [attr.data-testid]="'row-department-' + row.departmentID">
+                <td><app-person-cell [name]="row.name" [sub]="row.code" /></td>
+                <td>{{ row.head }}</td>
+                <td>{{ row.studentCount }}</td>
+                <td>{{ row.courseCount }}</td>
+                <td>{{ row.instructorCount }}</td>
+                <td><app-status-pill [status]="row.status" /></td>
+                <td>
+                  <div class="ca-actions">
+                    <button class="icon-button" [attr.aria-label]="'View ' + row.name" [attr.title]="'View ' + row.name" (click)="view(row)" [attr.data-testid]="'button-view-department-' + row.departmentID"><svg lucideEye [size]="15"></svg></button>
+                    <button class="icon-button" [attr.aria-label]="'Edit ' + row.name" [attr.title]="'Edit ' + row.name" (click)="form.set(row)" [attr.data-testid]="'button-edit-department-' + row.departmentID"><svg lucidePencil [size]="15"></svg></button>
+                    <button class="icon-button" [attr.aria-label]="(row.status === 'Active' ? 'Deactivate ' : 'Activate ') + row.name" [attr.title]="(row.status === 'Active' ? 'Deactivate ' : 'Activate ') + row.name" (click)="confirming.set(row)" [attr.data-testid]="'button-toggle-department-' + row.departmentID"><svg lucidePower [size]="15"></svg></button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!rows().length) {
+          <app-empty-state [icon]="buildingIcon" heading="No departments found" detail="Try another search." />
+        }
+      </div>
+    }
+  </section>
+</div>
+
+@if (form()) {
+  <app-department-form-dialog [record]="editRecord()" (closed)="form.set(null)" (saved)="onSaved()" />
+}
+@if (confirmText(); as c) {
+  <app-confirm [title]="c.title" [body]="c.body" [confirmLabel]="c.label" [danger]="c.danger" (cancel)="confirming.set(null)" (confirm)="confirmToggle()" />
+}
+@if (notice()) {
+  <app-notice [message]="notice()" (close)="notice.set('')" />
+}

@@ -1,0 +1,62 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-results-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-results-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="Academic Results" description="Published term results and cumulative standing." />
+    <app-info-strip [fields]="v.info" />
+    @if (!v.terms.length) {
+      <section class="panel table-panel term-result-panel" data-testid="panel-results-empty">
+        <app-empty-state [icon]="resultsIcon" [heading]="noResultsHeading" [detail]="noResultsDetail" />
+      </section>
+    }
+    @for (term of v.terms; track term.termID) {
+      <section class="panel table-panel term-result-panel" [attr.data-testid]="'panel-term-' + term.termID">
+        <div class="section-heading">
+          <div><p class="eyebrow">Term record</p><h2>{{ term.title }}</h2></div>
+          <span class="status-pill" [class.status-active]="term.published" [class.status-neutral]="!term.published">{{ term.published ? 'Published' : 'Pending' }}</span>
+        </div>
+        @if (term.published) {
+          <div class="table-wrap student-table-wrap">
+            <table class="data-table student-portal-table student-results-table">
+              <colgroup><col style="width: 15%" /><col style="width: 38%" /><col style="width: 16%" /><col style="width: 15%" /><col style="width: 16%" /></colgroup>
+              <thead><tr><th>Course Code</th><th>Course Name</th><th>Credit Hours</th><th>Score</th><th>Grade</th></tr></thead>
+              <tbody>
+                @for (row of term.courses; track row.offeringID) {
+                  <tr><td><span class="student-code">{{ row.courseCode }}</span></td><td>{{ row.courseName }}</td><td>{{ row.creditHours }}</td><td>{{ row.totalScore }} / 100</td><td><span class="grade-letter {{ letterClass(row.passed) }}" [attr.title]="passedText(row.passed) || null" [attr.data-testid]="'text-result-letter-' + row.offeringID">{{ row.letter }}</span></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="term-summary-bar student-term-summary">
+            @for (item of term.summary; track item.label) {
+              <div>
+                <span>{{ item.label }}</span>
+                @if (item.gpa) {
+                  <strong class="student-gpa">{{ item.value }}</strong>
+                } @else {
+                  <strong>{{ item.value }}</strong>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <app-empty-state [icon]="clockIcon" heading="Results not published yet" detail="Term results will be available after the registrar publishes them." />
+        }
+      </section>
+    }
+    <section class="panel table-panel grading-scale-panel" data-testid="panel-grading-scale">
+      <div class="section-heading"><div><p class="eyebrow">Assessment reference</p><h2>Grading Scale</h2></div></div>
+      <div class="table-wrap student-table-wrap">
+        <table class="data-table student-portal-table student-grading-table">
+          <thead><tr><th>Letter Grade</th><th>Grade Points</th><th>Score Range</th></tr></thead>
+          <tbody>
+            @for (row of v.grading; track row.letter) {
+              <tr><td>{{ row.letter }}</td><td>{{ row.points }}</td><td>{{ row.range }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

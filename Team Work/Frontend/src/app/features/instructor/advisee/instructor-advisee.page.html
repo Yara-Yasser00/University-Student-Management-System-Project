@@ -1,0 +1,79 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-advisee-not-found"><h3>Student not found</h3><button class="btn-secondary" (click)="back()" data-testid="button-back-advising">Back to advising</button></section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-advisee-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-advisee-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" [title]="record()!.student.nameEn" description="Advisee record for academic follow-up and registration review.">
+      <button appPageHeadingAction class="btn-secondary" (click)="back()" data-testid="button-back-advising"><svg lucideArrowLeft [size]="15"></svg>Back to advising</button>
+    </app-page-heading>
+    <app-info-strip [fields]="v.info" />
+    <div class="student-attendance-summary attendance-summary-v2 advisee-summary">
+      <div class="student-summary-card attendance-ring-card">
+        <span class="attendance-ring attendance-ring-lg" [style.background]="v.ring" data-testid="ring-advisee-progress">
+          <span><strong>{{ v.percent }}%</strong><small>complete</small></span>
+        </span>
+        <div class="attendance-ring-copy"><span>Program progress</span><strong class="ring-copy-value" data-testid="text-advisee-credits">{{ v.credits }}</strong></div>
+      </div>
+      @for (card of v.cards; track card.label) {
+        <app-stat-card [label]="card.label" [value]="card.value" [hint]="card.hint" [tone]="card.tone" />
+      }
+    </div>
+    <section class="panel table-panel" data-testid="panel-advisee-current-courses">
+      <div class="section-heading"><div><p class="eyebrow">{{ v.term }}</p><h2>Current courses</h2></div>
+        <button class="btn-secondary" [disabled]="!v.registered" (click)="toggleForm()" data-testid="button-advisee-registration-form"><svg lucideFileText [size]="15"></svg>Registration form</button></div>
+      @if (v.registered) {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table">
+            <colgroup><col style="width: 14%" /><col style="width: 40%" /><col style="width: 16%" /><col style="width: 14%" /><col style="width: 16%" /></colgroup>
+            <thead><tr><th>Code</th><th>Course</th><th>Group</th><th>Credit Hours</th><th>Attendance</th></tr></thead>
+            <tbody>
+              @for (row of v.courses; track row.courseCode) {
+                <tr>
+                  <td><span class="ins-code">{{ row.courseCode }}</span></td><td>{{ row.courseName }}</td><td>{{ row.group }}</td><td>{{ row.creditHours }}</td>
+                  <td>
+                    @if (row.attendance; as pill) {
+                      <span class="status-pill {{ pill.className }}">{{ pill.text }}</span>
+                    } @else {
+                      —
+                    }
+                    @if (row.deprived) {<app-deprived-tag />}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state [icon]="icons.alert" heading="Not registered this term" [detail]="v.notRegisteredText" />
+      }
+    </section>
+    @if (showForm() && v.registered) {
+      <app-advisee-form-review [studentID]="record()!.student.studentID" [term]="record()!.term" (closed)="showForm.set(false)" />
+    }
+    <section class="panel table-panel" data-testid="panel-advisee-previous-terms">
+      <div class="section-heading"><div><p class="eyebrow">Academic history</p><h2>Previous terms</h2></div><svg lucideGraduationCap [size]="20" class="muted-icon"></svg></div>
+      @if (!v.terms.length) {
+        <app-empty-state [icon]="icons.graduation" heading="First term at the university" detail="Results will appear here after the first term is published." />
+      }
+      <div class="advisee-terms">
+        @for (term of v.terms; track term.title) {
+          <div class="advisee-term">
+            <h3>{{ term.title }}</h3>
+            <div class="table-wrap"><table class="data-table instructor-table">
+              <colgroup><col style="width: 18%" /><col style="width: 52%" /><col style="width: 15%" /><col style="width: 15%" /></colgroup>
+              <thead><tr><th>Code</th><th>Course</th><th>Credits</th><th>Grade</th></tr></thead>
+              <tbody>
+                @for (row of term.courses; track row.courseCode) {
+                  <tr><td><span class="ins-code">{{ row.courseCode }}</span></td><td>{{ row.courseName }}</td><td>{{ row.creditHours }}</td><td><span class="grade-letter {{ letterClass(row.passed) }}" [attr.title]="passedText(row.passed) || null" [attr.data-testid]="'text-advisee-letter-' + row.courseCode">{{ row.letter }}</span></td></tr>
+                }
+              </tbody>
+            </table></div>
+            <p class="advisee-term-gpa">Semester GPA <strong>{{ term.gpa }}</strong></p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

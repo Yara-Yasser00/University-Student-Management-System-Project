@@ -1,0 +1,110 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-rules-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-rules-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Academic Rules" [description]="description" />
+    @if (warning()) {
+      <div class="notice notice-warn" role="alert" data-testid="notice-rules-warning"><svg lucideAlertTriangle [size]="16"></svg><span>{{ warning() }}</span></div>
+    }
+
+    <section class="panel table-panel" [class.ca-editing]="editing() === 'progression'" data-testid="card-progression">
+      <ng-container *ngTemplateOutlet="head; context: { section: 'progression', eyebrow: 'Level progression', title: 'Earned credits required for each level' }" />
+      <div class="ca-rule-grid">
+        @for (item of v.levels; track item.level; let i = $index) {
+          <div class="ca-rule-item">
+            <span class="form-label">{{ item.level }}</span>
+            @if (editing() === 'progression') {
+              <div class="ca-input-suffix">
+                <input class="field" type="number" min="0" [value]="i === 0 ? '0' : draft().progression[i - 1]" [disabled]="i === 0" (input)="setProgression(i - 1, $event)"
+                  [attr.aria-label]="item.level + ' credits'" [attr.data-testid]="'input-progression-' + item.level.toLowerCase()" /><span>credits</span>
+              </div>
+            } @else {
+              <div class="ca-rule-value"><strong [attr.data-testid]="'text-progression-' + item.level.toLowerCase()">{{ item.text }}</strong><span>credits</span></div>
+            }
+          </div>
+        }
+        <div class="ca-rule-item">
+          <span class="form-label">Graduation</span>
+          @if (editing() === 'progression') {
+            <div class="ca-input-suffix">
+              <input class="field" type="number" min="0" [value]="draft().graduation" (input)="setGraduation($event)" aria-label="Graduation credits" data-testid="input-progression-graduation" /><span>credits</span>
+            </div>
+          } @else {
+            <div class="ca-rule-value"><strong data-testid="text-progression-graduation">{{ v.graduation }}</strong><span>credits</span></div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="ca-grid-2">
+      <section class="panel table-panel" [class.ca-editing]="editing() === 'load'" data-testid="card-load">
+        <ng-container *ngTemplateOutlet="head; context: { section: 'load', eyebrow: 'Credit load', title: 'Maximum credit hours by GPA' }" />
+        <div class="ca-load-rows">
+          @for (row of v.load; track row.ruleID; let i = $index) {
+            <div class="ca-load-row">
+              <span [attr.data-testid]="'text-gpa-range-' + i">{{ row.range }}</span>
+              @if (editing() === 'load') {
+                <div class="ca-input-suffix">
+                  <input class="field" type="number" min="0" [value]="loadDraft(row.ruleID)" (input)="setLoad(row.ruleID, $event)" [attr.aria-label]="row.range + ' hours'" [attr.data-testid]="'input-load-' + i" /><span>hours</span>
+                </div>
+              } @else {
+                <div class="ca-rule-value"><strong [attr.data-testid]="'text-load-' + i">{{ row.hours }}</strong><span>hours</span></div>
+              }
+            </div>
+          }
+        </div>
+      </section>
+      <section class="panel table-panel" [class.ca-editing]="editing() === 'attendance'" data-testid="card-attendance">
+        <ng-container *ngTemplateOutlet="head; context: { section: 'attendance', eyebrow: 'Attendance', title: 'Attendance thresholds' }" />
+        <div class="ca-load-rows">
+          <div class="ca-load-row">
+            <span><i class="dot-warn"></i>Warning below</span>
+            @if (editing() === 'attendance') {
+              <div class="ca-input-suffix">
+                <input class="field" type="number" min="0" [value]="draft().warning" (input)="setAttendance('warning', $event)" aria-label="Warning below" data-testid="input-attendance-warning" /><span>%</span>
+              </div>
+            } @else {
+              <div class="ca-rule-value"><strong data-testid="text-attendance-warning">{{ v.warning }}</strong><span>%</span></div>
+            }
+          </div>
+          <div class="ca-load-row">
+            <span><i class="dot-fail"></i>Exam deprivation below</span>
+            @if (editing() === 'attendance') {
+              <div class="ca-input-suffix">
+                <input class="field" type="number" min="0" [value]="draft().deprivation" (input)="setAttendance('deprivation', $event)" aria-label="Exam deprivation below" data-testid="input-attendance-deprivation" /><span>%</span>
+              </div>
+            } @else {
+              <div class="ca-rule-value"><strong data-testid="text-attendance-deprivation">{{ v.deprivation }}</strong><span>%</span></div>
+            }
+          </div>
+        </div>
+        <p class="ins-muted ca-rule-note">Students below the warning threshold see an At risk status on their attendance page.</p>
+      </section>
+    </div>
+  }
+</div>
+
+<ng-template #head let-section="section" let-eyebrow="eyebrow" let-title="title">
+  <div class="section-heading">
+    <div><p class="eyebrow">{{ eyebrow }}</p><h2>{{ title }}</h2></div>
+    @if (editing() === section) {
+      <div class="action-row">
+        <button class="btn-secondary" (click)="cancel()" [attr.data-testid]="'button-cancel-' + section">Cancel</button>
+        <button class="btn-primary" [disabled]="invalid()" (click)="confirming.set(true)" [attr.data-testid]="'button-save-' + section"><svg lucideSave [size]="15"></svg>Save</button>
+      </div>
+    } @else {
+      <button class="btn-secondary" [disabled]="editing() !== null" (click)="startEdit(section)" [attr.data-testid]="'button-edit-' + section">
+        @if (saved() === section) {
+          <svg lucideCheckCircle2 [size]="15"></svg>Saved
+        } @else {
+          <svg lucidePencil [size]="15"></svg>Edit
+        }
+      </button>
+    }
+  </div>
+</ng-template>
+
+@if (confirming() && editing()) {
+  <app-confirm [title]="confirmTitle()" [body]="confirmBody" confirmLabel="Save rules" (cancel)="confirming.set(false)" (confirm)="save()" />
+}

@@ -1,0 +1,61 @@
+<app-modal [title]="editing() ? 'Edit instructor' : 'Add instructor'" [eyebrow]="record()?.loginID ?? 'New faculty record'" [wide]="true" testId="modal-instructor" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-instructor-form-error">{{ error() }}</p>
+  }
+  <h3 class="ca-form-title">Personal Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="English Name">
+      <input class="field" [value]="form().nameEn" (input)="set('nameEn', $any($event.target).value)" [attr.placeholder]="editing() ? 'Dr. …' : null" data-testid="input-instructor-name-en" />
+      @if (fieldErrors()['nameEn']; as message) { <span class="field-error" data-testid="error-nameEn">{{ message }}</span> }
+    </app-field>
+    <app-field label="Arabic Name">
+      <input class="field" dir="rtl" [value]="form().nameAr" (input)="set('nameAr', $any($event.target).value)" data-testid="input-instructor-name-ar" />
+      @if (fieldErrors()['nameAr']; as message) { <span class="field-error" data-testid="error-nameAr">{{ message }}</span> }
+    </app-field>
+    <app-field label="National ID">
+      @if (editing()) {
+        <div class="field uni-locked-field" data-testid="text-instructor-national-id"><svg lucideLockKeyhole [size]="13"></svg>Cannot be changed</div>
+      } @else {
+        <input class="field" inputmode="numeric" maxlength="14" [value]="form().nationalID" (input)="set('nationalID', $any($event.target).value)" data-testid="input-instructor-national-id" />
+      }
+      @if (fieldErrors()['nationalID']; as message) { <span class="field-error" data-testid="error-nationalID">{{ message }}</span> }
+    </app-field>
+  </div>
+  <h3 class="ca-form-title">Contact Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="University email">
+      <div class="field uni-locked-field" data-testid="text-instructor-email-generated"><svg lucideLockKeyhole [size]="13"></svg>Generated automatically from the name</div>
+    </app-field>
+    <app-field label="Mobile">
+      <input class="field" [value]="form().mobile" (input)="set('mobile', $any($event.target).value)" data-testid="input-instructor-mobile" />
+      @if (fieldErrors()['mobile']; as message) { <span class="field-error" data-testid="error-mobile">{{ message }}</span> }
+    </app-field>
+  </div>
+  <h3 class="ca-form-title">Academic Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="Department">
+      <select class="field" [value]="form().departmentID" (change)="set('departmentID', $any($event.target).value)" data-testid="select-instructor-department">
+        @for (dept of departments(); track dept.departmentID) {
+          <option [value]="'' + dept.departmentID" [selected]="form().departmentID === '' + dept.departmentID">{{ dept.name }}</option>
+        }
+      </select>
+      @if (fieldErrors()['departmentID']; as message) { <span class="field-error" data-testid="error-departmentID">{{ message }}</span> }
+    </app-field>
+    <app-field label="Academic Rank">
+      <select class="field" [value]="form().academicRank" (change)="set('academicRank', $any($event.target).value)" data-testid="select-instructor-rank">
+        @for (rank of ranks; track rank.value) {
+          <option [value]="rank.value" [selected]="form().academicRank === rank.value">{{ rank.label }}</option>
+        }
+      </select>
+      @if (fieldErrors()['academicRank']; as message) { <span class="field-error" data-testid="error-academicRank">{{ message }}</span> }
+    </app-field>
+    <app-field label="Specialization">
+      <input class="field" [value]="form().specialization" (input)="set('specialization', $any($event.target).value)" data-testid="input-instructor-specialization" />
+      @if (fieldErrors()['specialization']; as message) { <span class="field-error" data-testid="error-specialization">{{ message }}</span> }
+    </app-field>
+  </div>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-instructor"><svg lucideSave [size]="15"></svg>Save instructor</button>
+  </ng-container>
+</app-modal>

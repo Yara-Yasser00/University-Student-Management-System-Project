@@ -1,0 +1,30 @@
+<app-modal [title]="editing() ? 'Edit department' : 'Add department'" testId="modal-department" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-department-form-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid">
+    <app-field label="Department Name" [wide]="true">
+      <input class="field" [value]="form().name" (input)="set('name', $any($event.target).value)" data-testid="input-department-name" />
+      @if (fieldErrors()['name']; as message) { <span class="field-error" data-testid="error-name">{{ message }}</span> }
+    </app-field>
+    <app-field label="Department Code">
+      <input class="field" [value]="form().code" [disabled]="editing()" [attr.maxlength]="codeMax" (input)="set('code', $any($event.target).value)" data-testid="input-department-code" />
+      @if (fieldErrors()['code']; as message) { <span class="field-error" data-testid="error-code">{{ message }}</span> }
+    </app-field>
+    @if (editing()) {
+      <app-field label="Head of Department">
+        <select class="field" [value]="form().headStaffID" (change)="set('headStaffID', $any($event.target).value)" data-testid="select-department-head">
+          <option value="" [selected]="!form().headStaffID">No head</option>
+          @for (item of heads(); track item.staffID) {
+            <option [value]="'' + item.staffID" [selected]="form().headStaffID === '' + item.staffID">{{ item.nameEn }}</option>
+          }
+        </select>
+        @if (fieldErrors()['headStaffID']; as message) { <span class="field-error" data-testid="error-headStaffID">{{ message }}</span> }
+      </app-field>
+    }
+  </div>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-department"><svg lucideSave [size]="15"></svg>Save department</button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,80 @@
+<app-modal title="Registration form review" [eyebrow]="view()?.eyebrow" [wide]="true" className="advisee-form-modal" testId="panel-advisee-registration-form" (close)="close()">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-advisee-form-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+  } @else if (view(); as v) {
+    @if (!v.decision) {
+      <div class="notice notice-warn" role="alert" data-testid="text-advisee-form-not-saved"><svg lucideAlertTriangle [size]="16"></svg><span>{{ notSavedText }}</span></div>
+    } @else {
+      <div appFitScale>
+      <div class="advisee-doc">
+        <div class="student-document-header">
+          <img class="document-logo" [src]="huLogo" alt="Hurghada University" />
+          <div class="document-title-block"><strong>HURGHADA UNIVERSITY</strong><h2>Student Registration Form</h2><p>{{ v.yearLine }}</p></div>
+          <img class="document-logo" [src]="v.collegeLogo" [alt]="v.collegeName" />
+        </div>
+        <div class="advisee-doc-info">
+          @for (field of v.info; track field[0]) {
+            <div class="detail-item"><span>{{ field[0] }}</span><strong>{{ field[1] }}</strong></div>
+          }
+        </div>
+        <h3 class="advisee-doc-title">Registered Courses</h3>
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table">
+            <colgroup><col style="width: 16%" /><col style="width: 48%" /><col style="width: 18%" /><col style="width: 18%" /></colgroup>
+            <thead><tr><th>Code</th><th>Course</th><th>Group</th><th>Credit Hours</th></tr></thead>
+            <tbody>
+              @for (row of v.rows; track row.code) {
+                <tr><td><span class="ins-code">{{ row.code }}</span></td><td>{{ row.name }}</td><td>{{ row.group }}</td><td>{{ row.credits }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="advisee-doc-totals"><span>Total Registered Hours <strong data-testid="text-form-total-hours">{{ v.totals }}</strong></span><span>Courses <strong data-testid="text-form-course-count">{{ v.courseCount }}</strong></span></div>
+        <div class="advisee-doc-signatures" [class.two-signatures]="!v.hasDepartment" data-testid="advisee-form-signatures">
+          <div><span class="advisee-sign-line">{{ v.studentName }}</span><small>Student</small></div>
+          <div><span class="advisee-sign-line" data-testid="text-advisor-signature">@if (v.signature) {<svg lucideCheckCircle2 [size]="14"></svg>{{ v.signature }}}</span><small>Academic Advisor</small></div>
+          @if (v.hasDepartment) {
+            <div><span class="advisee-sign-line"></span><small>Head of Department</small></div>
+          }
+        </div>
+      </div>
+      </div>
+      <div class="advisee-review {{ v.block!.className }}" data-testid="advisee-review">
+        <div>
+          <p class="eyebrow">Advisor decision</p><strong data-testid="text-advisor-decision">{{ v.block!.label }}</strong>
+          @if (v.note) {
+            <small data-testid="text-advisor-note">Note to student: {{ v.note }}</small>
+          }
+          @if (v.date) {
+            <small data-testid="text-decision-date">{{ v.date }}</small>
+          }
+        </div>
+        @if (asking()) {
+          <label class="form-label advisee-note">What should the student change?
+            <textarea class="field ca-textarea" [value]="noteDraft()" (input)="typeNote($event)" [attr.maxlength]="noteMax" placeholder="Example: Remove IS 330 and register MTH 220 first." data-testid="input-advisor-note"></textarea>
+            @if (noteError()) {
+              <span class="field-error" data-testid="error-input-advisor-note">{{ noteError() }}</span>
+            }
+          </label>
+        }
+      </div>
+    }
+    @if (actionError()) {
+      <div class="notice notice-warn" role="alert" data-testid="text-advisee-decision-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ actionError() }}</span></div>
+    }
+  }
+  <ng-container appModalFooter>
+    @if (asking()) {
+      <button class="btn-secondary" (click)="cancelChanges()" [disabled]="busy()">Cancel</button>
+      <button class="btn-primary" [disabled]="!canSend()" (click)="sendChanges()" data-testid="button-send-changes"><svg lucideSend [size]="15"></svg>Send to student</button>
+    } @else if (view()?.decision === 'AwaitingSignature') {
+      <button class="btn-secondary ca-danger-outline" (click)="askChanges()" [disabled]="busy()" data-testid="button-request-changes"><svg lucideRotateCcw [size]="15"></svg>Request changes</button>
+      <button class="btn-primary" (click)="approve()" [disabled]="busy()" data-testid="button-approve-form"><svg lucideCheckCircle2 [size]="15"></svg>Approve and sign</button>
+    } @else if (view()?.decision) {
+      <button class="btn-secondary" (click)="undo()" [disabled]="busy()" data-testid="button-undo-review"><svg lucideRotateCcw [size]="15"></svg>Undo decision</button>
+      <button class="btn-primary" (click)="close()" [disabled]="busy()">Done</button>
+    } @else {
+      <button class="btn-primary" (click)="close()">Done</button>
+    }
+  </ng-container>
+</app-modal>

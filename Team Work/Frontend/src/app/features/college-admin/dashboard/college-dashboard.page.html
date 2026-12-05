@@ -1,0 +1,72 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-college-dashboard-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-college-dashboard-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-hero-banner [photo]="v.photo" [logo]="v.logo" [logoAlt]="v.title" [kicker]="v.kicker" [title]="v.title" [subtitle]="v.subtitle" testId="college-hero">
+      <button class="hu-next" (click)="open('/admin/college/registration-period')" data-testid="button-college-registration">
+        <span class="hu-live" aria-hidden="true"></span>
+        <div><small>Registration</small><strong data-testid="text-registration-status">{{ v.registration.status }}</strong><span data-testid="text-registration-sentence">{{ v.registration.sentence }}</span></div>
+      </button>
+    </app-hero-banner>
+
+    <div class="metrics-grid stat-grid college-metrics">
+      @for (metric of v.metrics; track metric.label) {
+        <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+      }
+    </div>
+
+    <div class="ca-grid-2">
+      <section class="panel table-panel" data-testid="panel-students-by-level">
+        <div class="section-heading"><div><p class="eyebrow">Enrollment</p><h2>Students by level</h2></div><svg lucideLayers [size]="20" class="muted-icon"></svg></div>
+        <div class="ca-level-columns">
+          @for (row of v.levels; track row.level) {
+            <div class="ca-level-col" [attr.data-testid]="'level-' + row.level.toLowerCase()">
+              <div class="ca-level-bar"><i [style.height.%]="row.height"></i></div>
+              <strong>{{ row.countText }}</strong><span>{{ row.level }}</span><small>{{ row.credits }}</small>
+            </div>
+          }
+        </div>
+      </section>
+      <section class="panel table-panel" data-testid="panel-students-by-department">
+        <div class="section-heading"><div><p class="eyebrow">Enrollment</p><h2>Students by department</h2></div></div>
+        <app-bars [rows]="v.departmentRows" [max]="v.departmentMax" />
+        <p class="ca-bars-note" data-testid="text-division-total">{{ v.totalLine }}</p>
+      </section>
+    </div>
+
+    <div class="ca-grid-2">
+      <section class="panel table-panel" data-testid="panel-needs-attention">
+        <div class="section-heading"><div><p class="eyebrow">Needs attention</p><h2>Open work</h2></div><svg lucideClipboardList [size]="20" class="muted-icon"></svg></div>
+        <div class="ca-attention">
+          @for (row of v.attention; track row.type) {
+            <button class="ca-attention-row" (click)="open(row.route)" [attr.data-testid]="'button-attention-' + row.type">
+              @if (row.isRegistration) {
+                <app-status-pill [status]="v.registration.status" />
+              } @else {
+                <strong>{{ row.count }}</strong>
+              }
+              <span>{{ row.message }}</span><svg lucideArrowRight [size]="15"></svg>
+            </button>
+          }
+        </div>
+      </section>
+      <section class="panel table-panel ca-success-panel" data-testid="panel-success-rate">
+        <div class="section-heading"><div><p class="eyebrow">Published and approved results</p><h2>Success rate</h2></div></div>
+        <div class="ca-success">
+          @if (v.success; as s) {
+            <span class="attendance-ring attendance-ring-lg" [style.background]="s.background"><span><strong data-testid="text-success-percent">{{ s.percent }}%</strong><small>passed</small></span></span>
+            <div class="ca-success-copy">
+              <div><i class="dot-pass"></i>Passed<strong data-testid="text-success-passed">{{ s.passed }}</strong></div>
+              <div><i class="dot-fail"></i>Failed<strong data-testid="text-success-failed">{{ s.failed }}</strong></div>
+              <small data-testid="text-success-basis">{{ s.basis }}</small>
+            </div>
+          } @else {
+            <span class="attendance-ring attendance-ring-lg" style="background: hsl(var(--secondary))"><span><strong>—</strong><small>passed</small></span></span>
+            <div class="ca-success-copy"><small data-testid="text-success-empty">No approved results yet</small></div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

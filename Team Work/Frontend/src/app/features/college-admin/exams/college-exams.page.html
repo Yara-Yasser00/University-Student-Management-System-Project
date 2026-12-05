@@ -1,0 +1,90 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-exams-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-exams-retry">Try again</button>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Exams" [description]="description">
+      <div appPageHeadingAction class="action-row">
+        <button class="btn-secondary" (click)="saveDraft()" data-testid="button-save-exams"><svg lucideSave [size]="16"></svg>Save draft</button>
+        <button class="btn-primary" (click)="confirmPublish.set(true)" [disabled]="published()" data-testid="button-publish-exams"><svg lucideSend [size]="16"></svg>{{ published() ? 'Published' : 'Publish ' + type() }}</button>
+      </div>
+    </app-page-heading>
+
+    <div class="level-tabs" role="tablist" aria-label="Exam period">
+      @for (t of tabs(); track t.type) {
+        <button type="button" role="tab" [attr.aria-selected]="t.active" [class.active]="t.active" (click)="selectType(t.type)" [attr.data-testid]="'tab-exams-' + t.type.toLowerCase()">
+          {{ t.type }}<small class="ca-tab-status {{ t.cls }}" [attr.data-testid]="'text-exam-tab-status-' + t.type.toLowerCase()">{{ t.text }}</small>
+        </button>
+      }
+    </div>
+
+    @if (info()) {
+      <div class="notice notice-info" data-testid="notice-exams-info"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ info() }}</span></div>
+    }
+    @if (conflicts().length) {
+      <div class="notice notice-warn" data-testid="notice-exam-conflicts">
+        <svg lucideAlertTriangle [size]="16"></svg>
+        <span><strong data-testid="text-exam-conflict-count">{{ bannerText() }}</strong>
+          @for (conflict of conflicts(); track $index) {
+            <span data-testid="text-exam-conflict">{{ conflict.message }}</span>
+          }
+        </span>
+      </div>
+    }
+
+    <section class="panel table-panel" data-testid="panel-exams">
+      <div class="directory-toolbar">
+        <select class="field compact-field" [value]="level()" (change)="selectLevel($event)" aria-label="Level" data-testid="select-exam-level">
+          <option value="" [selected]="level() === ''">All levels</option>
+          @for (item of levels; track item) { <option [value]="item" [selected]="level() === item">{{ item }}</option> }
+        </select>
+        <span class="result-count" data-testid="text-exam-count">{{ countText() }}</span>
+        <app-status-pill [status]="statusText()" />
+        <div class="ca-toolbar-actions">
+          <button class="btn-secondary" (click)="assignSeats()" data-testid="button-assign-seats"><svg lucideUsers [size]="15"></svg>Assign seat numbers</button>
+          <button class="btn-primary" (click)="openAdd()" data-testid="button-add-exam"><svg lucidePlus [size]="15"></svg>Add exam</button>
+        </div>
+      </div>
+      @if (rows().length) {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table ca-exams-table" data-testid="table-exams">
+            <colgroup><col style="width: 15%" /><col style="width: 10%" /><col style="width: 22%" /><col style="width: 9%" /><col style="width: 11%" /><col style="width: 15%" /><col style="width: 10%" /><col style="width: 8%" /></colgroup>
+            <thead><tr><th>Date</th><th>Time</th><th>Course</th><th>Level</th><th>Room</th><th>Committee</th><th>Seats</th><th></th></tr></thead>
+            <tbody>
+              @for (row of rows(); track row.exam.examID) {
+                <tr [class.ca-row-conflict]="row.conflict" [attr.data-testid]="'row-exam-' + row.exam.examID">
+                  <td class="nowrap">{{ examDate(row.exam.examDate) }}</td>
+                  <td class="nowrap">{{ short(row.exam.startTime) }}–{{ short(row.exam.endTime) }}</td>
+                  <td><span class="ins-code">{{ row.exam.courseCode }}</span> {{ row.exam.courseName }}</td>
+                  <td>{{ row.exam.level }}</td>
+                  <td>{{ row.exam.roomCode }}<small class="ca-sub">{{ seatsText(row.exam.registeredCount, row.exam.roomCapacity) }}</small></td>
+                  <td>{{ row.exam.committeeName }}<small class="ca-sub">{{ row.exam.headName }}</small></td>
+                  <td>
+                    @if (row.exam.seatsAssigned) {
+                      <app-status-pill status="Assigned" />
+                    } @else {
+                      <span class="ins-muted">Not assigned</span>
+                    }
+                  </td>
+                  <td><button class="icon-button" [attr.aria-label]="'Edit ' + row.exam.courseCode + ' exam'" [attr.title]="'Edit ' + row.exam.courseCode + ' exam'" (click)="openEdit(row.exam)" [attr.data-testid]="'button-edit-exam-' + row.exam.examID"><svg lucidePencil [size]="15"></svg></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state [icon]="emptyIcon" heading="No exams yet" [detail]="'Add an exam to build the ' + type() + ' timetable.'" />
+      }
+    </section>
+  }
+</div>
+
+@if (dialog()) {
+  <app-exam-form-dialog [type]="type()" [exam]="dialogExam()" [shownCount]="data()?.exams?.length ?? 0" (closed)="dialog.set(null)" (saved)="saved()" />
+}
+@if (notice()) {
+  <app-notice [message]="notice()" (close)="notice.set('')" />
+}
+@if (confirmPublish()) {
+  <app-confirm [title]="'Publish the ' + type().toLowerCase() + ' timetable?'" [body]="publishBody" confirmLabel="Publish" (cancel)="confirmPublish.set(false)" (confirm)="publish()" />
+}

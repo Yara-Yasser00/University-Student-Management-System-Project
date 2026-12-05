@@ -1,0 +1,64 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-profile-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-profile-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading eyebrow="Student record" title="My Profile" description="Personal and academic information on file.">
+      @if (canEdit()) {
+        <button appPageHeadingAction class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-profile"><svg lucideSave [size]="16"></svg>{{ justSaved() ? 'Saved' : 'Save contact details' }}</button>
+      } @else {
+        <span appPageHeadingAction class="controlled-tag no-print" data-testid="tag-contact-locked"><svg lucideLockKeyhole [size]="12"></svg>Contact editing disabled by the University Admin</span>
+      }
+    </app-page-heading>
+    @if (saveError()) {
+      <div class="notice notice-warn" role="alert" data-testid="text-profile-save-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ saveError() }}</span></div>
+    }
+    <div class="profile-layout">
+      <app-profile-summary [initials]="v.initials" [name]="profile()!.nameEn" [id]="profile()!.loginID" [email]="profile()!.email" [phone]="form().mobile" [status]="profile()!.academicStatus" [note]="v.note" [cover]="v.cover" />
+      <div class="profile-sections">
+        <ng-container *ngTemplateOutlet="readOnly; context: { title: 'Personal Information', eyebrow: 'Identity', rows: v.personal }" />
+        <ng-container *ngTemplateOutlet="readOnly; context: { title: 'Family Information', eyebrow: 'Family', rows: v.family }" />
+
+        <section class="panel form-panel student-profile-card" data-testid="section-contact">
+          <div class="section-heading">
+            <div><p class="eyebrow">Contact</p><h2>Contact Information</h2></div>
+            @if (canEdit()) {
+              <span class="editable-tag"><svg lucideSave [size]="12"></svg>Editable</span>
+            } @else {
+              <span class="controlled-tag"><svg lucideLockKeyhole [size]="12"></svg>Read only</span>
+            }
+          </div>
+          <div class="student-profile-grid">
+            @for (field of contactFields; track field.key) {
+              @if (!canEdit() || field.key === 'email') {
+                <div class="detail-item student-readonly-value"><span>{{ field.label }}</span><strong>{{ display(savedContactValue(field.key)) }}</strong></div>
+              } @else {
+                <label class="form-label">
+                  {{ field.label }}
+                  <input class="field" [value]="contactValue(field.key)" (input)="edit(field.key, $any($event.target).value)" [attr.maxlength]="field.maxLength" [attr.data-testid]="field.testId" />
+                  @if (errorOf(field.key); as message) {
+                    <span class="field-error" [attr.data-testid]="'error-' + field.testId">{{ message }}</span>
+                  }
+                </label>
+              }
+            }
+          </div>
+        </section>
+
+        <ng-container *ngTemplateOutlet="readOnly; context: { title: 'Previous Qualification', eyebrow: 'Admission', rows: v.qualification }" />
+        <ng-container *ngTemplateOutlet="readOnly; context: { title: 'Academic Record', eyebrow: 'Academic standing', rows: v.academic, academic: true }" />
+      </div>
+    </div>
+  }
+</div>
+
+<ng-template #readOnly let-title="title" let-eyebrow="eyebrow" let-rows="rows" let-academic="academic">
+  <section class="panel form-panel student-profile-card">
+    <div class="section-heading"><div><p class="eyebrow">{{ eyebrow }}</p><h2>{{ title }}</h2></div><span class="controlled-tag"><svg lucideLockKeyhole [size]="12"></svg>Read only</span></div>
+    <div class="student-profile-grid" [class.student-academic-record-grid]="academic">
+      @for (row of rows; track row[0]) {
+        <div class="detail-item student-readonly-value"><span>{{ row[0] }}</span><strong>{{ display(row[1]) }}</strong></div>
+      }
+    </div>
+  </section>
+</ng-template>

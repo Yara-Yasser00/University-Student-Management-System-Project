@@ -1,0 +1,59 @@
+<app-modal [title]="title()" [eyebrow]="scopeName()" [wide]="true" testId="modal-course" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-course-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid">
+    <app-field label="Course Code">
+      <input class="field" [value]="form().code" [disabled]="editing()" (input)="set('code', $any($event.target).value)" placeholder="IS 350" data-testid="input-course-code" />
+      @if (fieldErrors()['code']; as message) { <span class="field-error" data-testid="error-code">{{ message }}</span> }
+    </app-field>
+    <app-field label="Course Name" [wide]="true">
+      <input class="field" [value]="form().name" (input)="set('name', $any($event.target).value)" data-testid="input-course-name" />
+      @if (fieldErrors()['name']; as message) { <span class="field-error" data-testid="error-name">{{ message }}</span> }
+    </app-field>
+    <app-field label="Level">
+      <select class="field" (change)="set('level', $any($event.target).value)" data-testid="select-course-level">
+        @for (level of levels; track level) { <option [value]="level" [selected]="form().level === level">{{ level }}</option> }
+      </select>
+      @if (fieldErrors()['level']; as message) { <span class="field-error" data-testid="error-level">{{ message }}</span> }
+    </app-field>
+    <app-field label="Credit Hours">
+      <select class="field" (change)="set('creditHours', +$any($event.target).value)" data-testid="select-course-credits">
+        @for (item of credits; track item) { <option [value]="'' + item" [selected]="form().creditHours === item">{{ item }}</option> }
+      </select>
+      @if (fieldErrors()['creditHours']; as message) { <span class="field-error" data-testid="error-creditHours">{{ message }}</span> }
+    </app-field>
+    <app-field label="Type">
+      <select class="field" (change)="set('activityType', $any($event.target).value)" data-testid="select-course-type">
+        @for (item of types; track item.value) { <option [value]="item.value" [selected]="form().activityType === item.value">{{ item.label }}</option> }
+      </select>
+      @if (fieldErrors()['activityType']; as message) { <span class="field-error" data-testid="error-activityType">{{ message }}</span> }
+    </app-field>
+    <app-field label="Prerequisite">
+      <select class="field" (change)="set('prerequisiteCourseID', $any($event.target).value)" data-testid="select-course-prerequisite">
+        <option value="" [selected]="!form().prerequisiteCourseID">—</option>
+        @for (item of prerequisites(); track item.courseID) {
+          <option [value]="'' + item.courseID" [selected]="form().prerequisiteCourseID === '' + item.courseID">{{ item.label }}</option>
+        }
+      </select>
+      @if (fieldErrors()['prerequisiteCourseID']; as message) { <span class="field-error" data-testid="error-prerequisiteCourseID">{{ message }}</span> }
+    </app-field>
+    <div class="form-label ca-field ca-field-wide" role="group" aria-label="Departments">
+      Departments
+      <div class="ca-check-group" data-testid="multiselect-course-departments">
+        @for (dept of offerable(); track dept.departmentID) {
+          <label class="ca-check" [class.checked]="form().departmentIDs.includes(dept.departmentID)">
+            <input type="checkbox" [checked]="form().departmentIDs.includes(dept.departmentID)" (change)="toggleDepartment(dept.departmentID)" [attr.data-testid]="'check-course-department-' + dept.code" />
+            <span>{{ dept.name }}</span>
+          </label>
+        }
+      </div>
+      <small class="ca-field-hint" data-testid="text-course-offered-to">{{ hint() }}</small>
+      @if (fieldErrors()['departmentIDs']; as message) { <span class="field-error" data-testid="error-departmentIDs">{{ message }}</span> }
+    </div>
+  </div>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-course"><svg lucideSave [size]="15"></svg>Save course</button>
+  </ng-container>
+</app-modal>

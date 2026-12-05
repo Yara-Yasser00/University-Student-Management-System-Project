@@ -1,0 +1,21 @@
+<app-modal [title]="'Correct grades · ' + student().nameEn" [eyebrow]="detail().course.courseCode + ' · ' + student().loginID" [wide]="true" testId="modal-correction" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-correction-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid ca-form-grid-5">
+    @for (box of visibleBoxes(); track box.key) {
+      <app-field [label]="labels[box.key] + ' / ' + box.max">
+        <input class="field" type="number" min="0" [max]="box.max" step="0.1" [value]="boxes()[box.key]" [disabled]="box.locked" (input)="setMark(box.key, $any($event.target).value)" [attr.data-testid]="'input-correct-' + box.key" />
+        @if (boxErrors()[box.key]; as text) { <span class="field-error" [attr.data-testid]="'error-correct-' + box.key">{{ text }}</span> }
+      </app-field>
+    }
+  </div>
+  <app-field label="Reason for correction" [wide]="true">
+    <textarea class="field ca-textarea" [value]="reason()" (input)="setReason($any($event.target).value)" [placeholder]="placeholder" data-testid="input-correction-reason"></textarea>
+    @if (reasonError()) { <span class="field-error" data-testid="error-correction-reason">{{ reasonError() }}</span> }
+  </app-field>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-correction"><svg lucideSave [size]="15"></svg>Save correction</button>
+  </ng-container>
+</app-modal>

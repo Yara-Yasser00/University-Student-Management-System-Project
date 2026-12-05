@@ -1,0 +1,75 @@
+<div class="portal-content">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-dashboard-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-dashboard-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-hero-banner [photo]="v.photo" [logo]="v.logo" [logoAlt]="data()!.student.collegeNameEn" [kicker]="v.kicker" [title]="v.title" [subtitle]="v.subtitle" testId="student-hero">
+      @if (v.hero; as hero) {
+        <button class="hu-next" (click)="openSchedule()" data-testid="button-next-class">
+          @if (hero.live) {
+            <span class="hu-live" aria-hidden="true"></span>
+          }
+          <div><small>{{ hero.label }}</small><strong>{{ hero.courseName }} · {{ hero.courseCode }}</strong><span>{{ hero.detail }}</span></div>
+        </button>
+      }
+    </app-hero-banner>
+
+    <div class="hu-stats">
+      <div class="hu-stat tone-sea" data-testid="metric-current-gpa"><div class="hu-stat-icon"><svg lucideAward [size]="18"></svg></div><p class="hu-stat-label">Cumulative GPA</p><strong class="hu-stat-value"><app-animated-value [value]="v.gpa" />@if (v.hasGpa) {<small> / 4.00</small>}</strong><span class="hu-stat-note">{{ v.gpaNote }}</span><div class="hu-stat-bar"><i [style.width.%]="v.gpaBar"></i></div></div>
+      <div class="hu-stat tone-sun" data-testid="metric-attendance"><div class="hu-stat-icon"><svg lucideClipboardCheck [size]="18"></svg></div><p class="hu-stat-label">Attendance</p><strong class="hu-stat-value"><app-animated-value [value]="v.attendance" /></strong><span class="hu-stat-note">{{ v.attendanceNote }}</span><div class="hu-stat-bar"><i [style.width.%]="v.attendanceBar"></i></div></div>
+      <div class="hu-stat tone-navy" data-testid="metric-credits-earned"><div class="hu-stat-icon"><svg lucideBookMarked [size]="18"></svg></div><p class="hu-stat-label">Credits earned</p><strong class="hu-stat-value"><app-animated-value [value]="v.credits" /><small> / {{ v.graduationCredits }}</small></strong><span class="hu-stat-note">{{ v.creditsNote }}</span><div class="hu-stat-bar"><i [style.width.%]="v.creditsBar"></i></div></div>
+      <div class="hu-stat tone-coral" data-testid="metric-next-exam"><div class="hu-stat-icon"><svg lucideClock3 [size]="18"></svg></div><p class="hu-stat-label">Next exam</p><strong class="hu-stat-value">{{ v.exam }}</strong><span class="hu-stat-note">{{ v.examNote }}</span><div class="hu-stat-bar"><i style="width: 30%"></i></div></div>
+    </div>
+
+    <div class="hu-dash-grid">
+      <section class="panel">
+        <div class="section-heading"><div><p class="eyebrow">{{ v.weekday }}</p><h2>Today</h2></div><button class="btn-secondary" (click)="openSchedule()" data-testid="link-view-full-schedule"><svg lucideCalendarDays [size]="15"></svg>Full schedule</button></div>
+        @if (!v.today.length && !v.next) {
+          <app-empty-state [icon]="icons.calendar" heading="No classes today" />
+        } @else {
+          <div class="hu-timeline">
+            @for (item of v.today; track item.courseCode + item.startTime) {
+              <div class="hu-class" [class.now]="item.isNow"><div class="hu-class-time"><strong>{{ item.start }}</strong><small>until {{ item.end }}</small></div><div class="hu-class-body"><strong>{{ item.courseName }}</strong><small>{{ item.detail }}</small></div><span class="hu-tag">{{ item.isNow ? 'In progress' : 'Later today' }}</span></div>
+            }
+            @if (v.next; as next) {
+              <div class="hu-class"><div class="hu-class-time"><strong>{{ next.day }}</strong><small>{{ next.range }}</small></div><div class="hu-class-body"><strong>{{ next.courseName }}</strong><small>{{ next.detail }}</small></div><span class="hu-tag">{{ next.tag }}</span></div>
+            }
+          </div>
+        }
+      </section>
+      <section class="panel">
+        <div class="section-heading"><div><p class="eyebrow">Program progress</p><h2>Your degree</h2></div><svg lucideGraduationCap [size]="20" class="muted-icon"></svg></div>
+        <div class="hu-arc">
+          <div class="hu-ring">
+            <svg viewBox="0 0 136 136" aria-hidden="true"><defs><linearGradient id="huRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2bb0c4" /><stop offset="100%" stop-color="#1b6f99" /></linearGradient></defs><circle class="track" cx="68" cy="68" r="58" /><circle class="value" cx="68" cy="68" r="58" [attr.stroke-dasharray]="circumference" [attr.stroke-dashoffset]="ringOffset()" data-testid="ring-degree" /></svg>
+            <div class="hu-ring-label"><strong data-testid="text-degree-percent">{{ v.percent }}%</strong><small>complete</small></div>
+          </div>
+          <div class="hu-arc-copy"><span><i style="background: #1b6f99"></i>{{ v.earned }} credits earned</span><span><i style="background: rgba(16,35,59,.15)"></i>{{ v.remaining }} credits remaining</span></div>
+        </div>
+        @if (v.advisor; as advisor) {
+          <div class="hu-advisor" data-testid="advisor-note"><span class="avatar">{{ advisor.initials }}</span><div>@if (advisor.note) {<small>Note from your advisor</small><p data-testid="text-advisor-note">{{ advisor.note }}</p>}<strong>{{ advisor.name }}</strong></div></div>
+        }
+      </section>
+    </div>
+
+    <section class="panel table-panel">
+      <div class="section-heading"><div><p class="eyebrow">Recent activity</p><h2>What changed</h2></div></div>
+      @if (!v.activity.length) {
+        <app-empty-state [icon]="icons.file" heading="No recent activity" />
+      } @else {
+        <div class="hu-activity">
+          @for (item of v.activity; track $index) {
+            <div class="hu-activity-row">
+              @switch (item.type) {
+                @case ('RegistrationSaved') { <span class="ok-mark"><svg lucideCheck [size]="16"></svg></span> }
+                @case ('ExamsPublished') { <span class="sea-mark"><svg lucideFileText [size]="16"></svg></span> }
+                @default { <span class="sun-mark"><svg lucideAward [size]="16"></svg></span> }
+              }
+              <div><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></div><time>{{ item.time }}</time>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

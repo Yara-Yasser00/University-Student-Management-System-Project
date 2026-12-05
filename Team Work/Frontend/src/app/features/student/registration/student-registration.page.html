@@ -1,0 +1,107 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-registration-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-registration-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="Course Registration" description="Choose course groups and check your weekly timetable before saving." />
+    <app-info-strip [fields]="v.info" />
+    @if (v.closedNotice) {
+      <div class="notice notice-warn" data-testid="notice-registration-closed"><svg lucideAlertTriangle [size]="16"></svg><span>{{ v.closedNotice }}</span></div>
+    }
+    <div class="level-tabs" role="tablist" aria-label="Course level">
+      @for (t of v.tabs; track t.tab) {
+        <button type="button" role="tab" [attr.aria-selected]="t.active" [disabled]="t.locked" [class.active]="t.active" [class.locked]="t.locked" (click)="selectLevel(t.tab)" [attr.data-testid]="t.testId">
+          @if (t.locked) {
+            <svg lucideLockKeyhole [size]="13"></svg>
+          }
+          {{ t.tab }}
+          @if (t.current) {
+            <small>Current</small>
+          }
+        </button>
+      }
+    </div>
+    @if (!v.hasCourses) {
+      <div class="panel completed-level-message" data-testid="completed-level-message">All courses in this level are completed.</div>
+    } @else {
+      <section class="panel registration-table-panel student-registration-panel" data-testid="registration-table-panel">
+        <div class="registration-head">
+          <div><p class="eyebrow">{{ v.level }} · Course selection</p><h2>Course groups</h2></div>
+          <div class="credit-display">
+            <strong data-testid="text-credit-count">{{ v.credits }}</strong>
+            <div class="credit-progress"><i [class.over-limit]="v.overLimit" [style.width.%]="v.progress"></i></div>
+            <small class="credit-allowance" data-testid="text-allowed-hours">{{ v.allowed }}</small>
+          </div>
+        </div>
+        @if (v.previousNote) {
+          <p class="notice notice-info" data-testid="text-previous-level">{{ v.previousNote }}</p>
+        }
+        @if (actionNotice()) {
+          <div class="notice notice-warn" role="alert" data-testid="notice-registration-action"><svg lucideAlertTriangle [size]="16"></svg><span>{{ actionNotice() }}</span></div>
+        }
+        <div class="table-wrap student-table-wrap">
+          <table class="data-table student-portal-table student-registration-table">
+            <colgroup>
+              <col style="width: 16%" /><col style="width: 9%" /><col style="width: 8%" /><col style="width: 8%" />
+              <col style="width: 14%" /><col style="width: 23%" /><col style="width: 11%" /><col style="width: 11%" />
+            </colgroup>
+            <thead><tr><th>Course</th><th>Code</th><th>Credit Hours</th><th>Times Failed</th><th>Lecture</th><th>Section / Lab</th><th>Seats Left</th><th>Action</th></tr></thead>
+            <tbody>
+              @for (row of v.rows; track row.course.offeringID) {
+                <tr [class.student-course-selected]="row.isRegistered">
+                  <td><strong>{{ row.course.courseName }}</strong></td>
+                  <td><span class="table-code student-code">{{ row.course.courseCode }}</span></td>
+                  <td>{{ row.course.creditHours }}</td>
+                  <td>{{ row.course.timesFailed }}</td>
+                  <td class="student-lecture-cell"><span>{{ row.lecture }}</span></td>
+                  <td>
+                    @if (!row.options.length) {
+                      <span class="muted-cell">—</span>
+                    } @else {
+                      <select #groupSelect class="field student-group-select" [attr.aria-label]="row.ariaLabel" (change)="changeGroup(row.course, groupSelect.value, groupSelect)" [attr.data-testid]="'select-group-' + row.testCode">
+                        @for (option of row.options; track option.id) {
+                          <option [value]="option.id" [disabled]="option.disabled" [selected]="option.selected">{{ option.label }}</option>
+                        }
+                      </select>
+                    }
+                  </td>
+                  <td>
+                    @if (row.seats === null) {
+                      <span class="muted-cell">—</span>
+                    } @else if (row.seats === 'Full') {
+                      <span class="status-pill status-danger">Full</span>
+                    } @else {
+                      <span class="seats-left">{{ row.seats }}</span>
+                    }
+                  </td>
+                  <td>
+                    <button type="button" [class]="row.isRegistered ? 'btn-secondary student-course-action' : 'btn-primary student-course-action'" [disabled]="!regOpen()" (click)="toggle(row.course)" [attr.data-testid]="(row.isRegistered ? 'button-remove-' : 'button-add-') + row.testCode">
+                      {{ row.isRegistered ? 'Remove' : 'Add' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      @if (v.registeredConflict) {
+        <div class="notice notice-warn" data-testid="notice-registration-conflict"><svg lucideAlertTriangle [size]="16"></svg><span>A schedule conflict must be resolved before saving.</span></div>
+      }
+      <app-timetable [events]="conflict()?.events ?? v.events" [conflict]="conflict()?.highlight ?? null" />
+      <div class="registration-save-row student-registration-save">
+        <span class="muted-cell"></span>
+        <button type="button" class="btn-primary" [disabled]="v.saveDisabled" (click)="save()" data-testid="button-save-registration"><svg lucideSave [size]="16"></svg>{{ saved() ? 'Registration saved' : 'Save Registration' }}</button>
+      </div>
+      @if (saved()) {
+        <div class="notice notice-info" data-testid="notice-registration-saved"><svg lucideCheckCircle2 [size]="17"></svg><span>{{ savedText }}</span><button class="btn-secondary" (click)="openForm()" data-testid="button-open-registration-form"><svg lucideFileText [size]="15"></svg>Open Registration Form</button></div>
+      }
+    }
+    @if (conflict(); as c) {
+      <app-conflict-dialog [conflict]="c.details" (close)="closeConflict()" />
+    }
+    @if (limit(); as l) {
+      <app-limit-dialog [limit]="l.limit" [bandLabel]="l.bandLabel" (close)="closeLimit()" />
+    }
+  }
+</div>

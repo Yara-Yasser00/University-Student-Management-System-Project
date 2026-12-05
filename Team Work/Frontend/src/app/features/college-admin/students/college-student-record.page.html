@@ -1,0 +1,56 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-student-not-found">
+      <h3>Student not found</h3>
+      <button class="btn-secondary" (click)="back()" data-testid="button-back-students">Back to students</button>
+    </section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-student-record-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-student-record-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" [title]="record()!.nameEn" [description]="v.description">
+      <div appPageHeadingAction class="action-row">
+        <button class="btn-secondary" (click)="back()" data-testid="button-back-students"><svg lucideArrowLeft [size]="15"></svg>Back to students</button>
+        <button class="btn-primary" (click)="edit()" data-testid="button-edit-student"><svg lucidePencil [size]="15"></svg>Edit</button>
+      </div>
+    </app-page-heading>
+    <app-info-strip [fields]="v.strip" />
+    <div class="student-attendance-summary attendance-summary-v2">
+      <div class="student-summary-card attendance-ring-card" data-testid="card-program-progress">
+        <app-ring [value]="v.progress" label="complete" />
+        <div class="attendance-ring-copy"><span>Program progress</span><strong class="ring-copy-value">{{ v.progressText }}</strong></div>
+      </div>
+      <app-stat-card label="Cumulative GPA" [value]="v.gpa" hint="Out of 4.00" tone="present" />
+      <app-stat-card label="Registered hours" [value]="record()!.registeredHours" hint="This term" tone="total" />
+      <div class="student-summary-card attendance-stat stat-late ca-mobile-card"><span>Mobile</span><strong class="ca-small-value">{{ v.mobile }}</strong><small>Contact</small></div>
+      <div class="student-summary-card attendance-stat stat-muted"><span>Gender</span><strong class="ca-small-value">{{ v.gender }}</strong><small>National ID on file</small></div>
+    </div>
+    <section class="panel table-panel" data-testid="panel-current-courses">
+      <div class="section-heading"><div><p class="eyebrow">{{ term() }}</p><h2>Current courses</h2></div></div>
+      @if (!v.courses.length) {
+        <app-empty-state [icon]="bookIcon" heading="No courses this term" />
+      } @else {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table">
+            <thead><tr><th>Code</th><th>Course</th><th>Instructor</th><th>Lecture</th><th>Credit Hours</th></tr></thead>
+            <tbody>
+              @for (course of v.courses; track course.courseCode) {
+                <tr>
+                  <td><span class="ins-code">{{ course.courseCode }}</span></td>
+                  <td>{{ course.courseName }}</td>
+                  <td>{{ course.instructorName }}</td>
+                  <td class="nowrap">{{ course.slot }}</td>
+                  <td>{{ course.creditHours }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+@if (editing() && record()) {
+  <app-student-form-dialog [record]="record()" [departments]="departments()" [instructors]="instructors()" (closed)="editing.set(false)" (updated)="onUpdated($event)" />
+}

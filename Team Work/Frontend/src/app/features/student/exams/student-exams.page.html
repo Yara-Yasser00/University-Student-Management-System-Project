@@ -1,0 +1,64 @@
+<div class="portal-content student-print-sheet">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-exams-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-exams-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="Student Exam Schedule" [description]="printTime">
+      <button appPageHeadingAction class="btn-secondary no-print" (click)="print()" data-testid="button-print-exams"><svg lucidePrinter [size]="16"></svg>Print</button>
+    </app-page-heading>
+    <div class="student-print-head" hidden data-testid="exams-print-head">
+      <app-document-header title="Student Exam Schedule" [line]="v.yearLine" />
+      <div class="form-info-grid">
+        @for (field of v.info; track field[0]) {
+          <div class="detail-item"><span>{{ field[0] }}</span><strong>{{ field[1] }}</strong></div>
+        }
+      </div>
+    </div>
+    <app-info-strip [fields]="v.info" />
+    @if (v.next; as next) {
+      <section class="nearest-exam panel" data-testid="card-next-exam">
+        <div class="exam-date"><span>{{ next.box.month }}</span><strong>{{ next.box.day }}</strong><small>{{ next.box.year }}</small></div>
+        <div><p class="eyebrow">{{ next.label }} · {{ tab() }}</p><h2>{{ next.courseName }}</h2><p>{{ next.line }}</p><span class="exam-meta">{{ next.meta }}</span></div>
+      </section>
+    }
+    <section class="panel table-panel" data-testid="panel-exams">
+      <div class="grade-tabs student-exam-tabs" role="tablist" aria-label="Exam period">
+        @for (item of tabs; track item) {
+          <button type="button" role="tab" [attr.aria-selected]="tab() === item" [class.active]="tab() === item" (click)="tab.set(item)" [attr.data-testid]="'tab-exams-' + item.toLowerCase()">{{ item }}</button>
+        }
+      </div>
+      <h2 class="student-document-section-title" hidden data-testid="text-exams-print-title">{{ tab() }} Exams</h2>
+      @if (!v.rows.length) {
+        <app-empty-state [icon]="clockIcon" [heading]="noExamsHeading" [detail]="v.emptyDetail" />
+      } @else {
+        <div class="table-wrap student-table-wrap">
+          <table class="data-table student-portal-table student-exam-table">
+            <colgroup><col style="width: 15%" /><col style="width: 9%" /><col style="width: 16%" /><col style="width: 12%" /><col style="width: 12%" /><col style="width: 12%" /><col style="width: 8%" /><col style="width: 16%" /></colgroup>
+            <thead><tr><th>Date</th><th>Code</th><th>Course</th><th>Time</th><th>Committee Name</th><th>Committee Location</th><th>Seat No.</th><th>Status</th></tr></thead>
+            <tbody>
+              @for (row of v.rows; track row.examID) {
+                <tr class="student-exam-row">
+                  <td class="student-date">{{ row.date }}</td><td><span class="student-code">{{ row.courseCode }}</span></td><td>{{ row.courseName }}</td><td class="student-date">{{ row.time }}</td>
+                  @if (row.seatNumber) {
+                    <td>{{ row.committeeName }}</td><td>{{ row.roomCode }}</td><td>{{ row.seatNumber }}</td>
+                  } @else {
+                    <td colspan="3" class="student-unassigned-seat">{{ unassignedSeat }}</td>
+                  }
+                  <td>
+                    @if (row.completed) {
+                      <span class="status-pill status-active">Completed</span>
+                    }
+                    @if (row.deprived && row.examType === 'Final') {
+                      <app-deprived-tag />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+    <p class="student-print-time" hidden data-testid="text-exams-print-time">{{ printTime }}</p>
+  }
+</div>

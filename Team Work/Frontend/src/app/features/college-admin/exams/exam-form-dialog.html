@@ -1,0 +1,58 @@
+<app-modal [title]="title()" [wide]="true" testId="modal-exam" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-exam-form-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid">
+    <app-field label="Course" [wide]="true">
+      @if (!editing() && loaded() && !offerings().length) {
+        <p class="ins-muted" data-testid="text-exam-no-course">{{ noCourseText() }}</p>
+      } @else {
+        <select class="field" [value]="form().offeringID" [disabled]="editing()" (change)="set('offeringID', $any($event.target).value)" data-testid="select-exam-course">
+          @for (item of offerings(); track item.offeringID) {
+            <option [value]="'' + item.offeringID" [selected]="form().offeringID === '' + item.offeringID">{{ item.courseCode }} · {{ item.courseName }}</option>
+          }
+        </select>
+      }
+      @if (fieldErrors()['offeringID']; as message) { <span class="field-error" data-testid="error-offeringID">{{ message }}</span> }
+    </app-field>
+    <app-field label="Date">
+      <input class="field" type="date" [value]="form().examDate" (input)="set('examDate', $any($event.target).value)" data-testid="input-exam-date" />
+      @if (fieldErrors()['examDate']; as message) { <span class="field-error" data-testid="error-examDate">{{ message }}</span> }
+    </app-field>
+    <app-field label="Start">
+      <select class="field" [value]="form().start" (change)="set('start', $any($event.target).value)" data-testid="select-exam-start">
+        @for (time of starts; track time) { <option [value]="time" [selected]="form().start === time">{{ time }}</option> }
+      </select>
+      @if (fieldErrors()['startTime']; as message) { <span class="field-error" data-testid="error-startTime">{{ message }}</span> }
+    </app-field>
+    <app-field label="Duration">
+      <select class="field" [value]="'' + form().hours" (change)="set('hours', $any($event.target).value)" data-testid="select-exam-duration">
+        @for (hours of durations; track hours) { <option [value]="'' + hours" [selected]="form().hours === hours">{{ durationText(hours) }}</option> }
+      </select>
+      @if (fieldErrors()['endTime']; as message) { <span class="field-error" data-testid="error-endTime">{{ message }}</span> }
+    </app-field>
+    <app-field label="Room">
+      <select class="field" [value]="form().roomCode" (change)="set('roomCode', $any($event.target).value)" data-testid="select-exam-room">
+        @for (room of rooms(); track room.roomCode) { <option [value]="room.roomCode" [selected]="form().roomCode === room.roomCode">{{ room.roomCode }} · {{ room.capacity }} seats</option> }
+      </select>
+      @if (fieldErrors()['roomCode']; as message) { <span class="field-error" data-testid="error-roomCode">{{ message }}</span> }
+    </app-field>
+    <app-field label="Committee">
+      <input class="field" [value]="form().committeeName" (input)="set('committeeName', $any($event.target).value)" data-testid="input-exam-committee" />
+      @if (fieldErrors()['committeeName']; as message) { <span class="field-error" data-testid="error-committeeName">{{ message }}</span> }
+    </app-field>
+    <app-field label="Committee Head">
+      <select class="field" [value]="form().headStaffID" (change)="set('headStaffID', $any($event.target).value)" data-testid="select-exam-head">
+        @for (item of heads(); track item.staffID) { <option [value]="'' + item.staffID" [selected]="form().headStaffID === '' + item.staffID">{{ item.nameEn }}</option> }
+      </select>
+      @if (fieldErrors()['headStaffID']; as message) { <span class="field-error" data-testid="error-headStaffID">{{ message }}</span> }
+    </app-field>
+  </div>
+  @if (exam(); as current) {
+    <p class="ins-muted" data-testid="text-exam-registered">{{ current.registeredCount }} students are registered in {{ current.courseCode }}.</p>
+  }
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-exam"><svg lucideSave [size]="15"></svg>Save exam</button>
+  </ng-container>
+</app-modal>

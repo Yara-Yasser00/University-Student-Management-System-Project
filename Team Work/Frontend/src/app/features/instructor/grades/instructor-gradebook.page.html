@@ -1,0 +1,129 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-gradebook-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-gradebook-retry">Try again</button>
+  } @else if (heading(); as h) {
+    <app-page-heading [eyebrow]="h.eyebrow" title="Gradebook" description="Enter grade components, save a draft, then submit the course to the College Admin for approval.">
+      <div appPageHeadingAction class="action-row">
+        <button type="button" class="btn-secondary ins-heading-action" [disabled]="locked() || invalid() > 0 || busy()" (click)="saveDraft()" data-testid="button-save-draft"><svg lucideSave [size]="16"></svg>Save draft</button>
+        <button type="button" class="btn-primary ins-heading-action" [disabled]="locked() || busy()" (click)="openSubmit()" data-testid="button-submit-grades"><svg lucideSend [size]="16"></svg>Submit to College</button>
+      </div>
+    </app-page-heading>
+
+    @if (course(); as c) {
+      <section class="panel ins-grade-status">
+        <label class="form-label" for="grade-course">Course
+          <select id="grade-course" class="field" [value]="c.offeringID" (change)="courseChange($event)" data-testid="select-grade-course">
+            @for (item of courses()!.courses; track item.offeringID) {
+              <option [value]="item.offeringID" [selected]="item.offeringID === c.offeringID">{{ item.courseCode }} · {{ item.courseName }} ({{ item.level }})</option>
+            }
+          </select>
+        </label>
+        <div class="ins-steps-wrap">
+          <ol class="ins-steps" aria-label="Grade status" data-testid="list-grade-steps">
+            @for (step of steps; track step; let index = $index) {
+              <li [class]="stepClass(index)"><span>{{ index + 1 }}</span>{{ step }}</li>
+            }
+          </ol>
+          <small class="ins-steps-note">You save and submit. Approval and publishing are done by the College Admin.</small>
+        </div>
+      </section>
+
+      @if (bookError()) {
+        <div class="notice notice-warn" role="alert" data-testid="text-gradebook-book-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ bookError() }}</span></div>
+        <button type="button" class="btn-secondary" (click)="loadBook()" data-testid="button-gradebook-book-retry">Try again</button>
+      } @else if (book(); as b) {
+        @if (message()) {
+          <div class="notice notice-info" data-testid="notice-grade-message"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ message() }}</span></div>
+        }
+        @if (actionError()) {
+          <div class="notice notice-warn" role="alert" data-testid="notice-grade-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ actionError() }}</span></div>
+        }
+        @if (returnReason()) {
+          <div class="notice notice-warn" data-testid="notice-grade-returned"><svg lucideAlertTriangle [size]="16"></svg><span><strong>Returned by the College Admin:</strong> {{ returnReason() }}</span></div>
+        }
+        @if (lockedText()) {
+          <div class="notice notice-info" data-testid="notice-grade-locked"><svg lucideLockKeyhole [size]="16"></svg><span>{{ lockedText() }}</span></div>
+        }
+
+        <section class="panel table-panel">
+          <div class="directory-toolbar gradebook-toolbar">
+            <div class="search-field wide"><svg lucideSearch [size]="16"></svg><input [value]="query()" (input)="search($event)" placeholder="Search by name or student ID" aria-label="Search by name or student ID" data-testid="input-grade-search" /></div>
+            @if (groupOptions(); as g) {
+              <select class="field compact-field" [value]="groupFilter()" (change)="groupChange($event)" [attr.aria-label]="b.groupType + ' group'" data-testid="select-grade-group">
+                <option value="all" [selected]="groupFilter() === 'all'">{{ g.all }}</option>
+                @for (item of g.items; track item.value) {
+                  <option [value]="item.value" [selected]="groupFilter() === item.value">{{ item.text }}</option>
+                }
+              </select>
+            }
+            <span class="status-pill" [class.status-warn]="missing() > 0" [class.status-active]="missing() === 0" data-testid="text-missing-entries">{{ missing() > 0 ? missing() + ' entries missing' : 'All entries complete' }}</span>
+            @if (missing() > 0 || onlyMissing()) {
+              <button type="button" class="btn-ghost ins-filter-toggle" [class.active]="onlyMissing()" (click)="toggleMissing()" data-testid="button-toggle-missing">{{ onlyMissing() ? 'Show all students' : 'Show missing only' }}</button>
+            }
+            @if (invalid() > 0) {
+              <span class="status-pill status-danger" data-testid="text-invalid-entries">{{ invalid() }} invalid</span>
+            }
+          </div>
+          <div class="table-wrap instructor-table-wrap">
+            <table class="data-table instructor-table ins-grade-table">
+              <colgroup><col style="width: 24%" />@for (key of columns(); track key) {<col [style.width.%]="markWidth()" />}<col style="width: 11%" /><col style="width: 10%" /></colgroup>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  @for (key of columns(); track key) {
+                    <th [attr.data-testid]="'column-grade-' + key">{{ labels[key] }}<small>/ {{ b.limits[key] }}</small></th>
+                  }
+                  <th>Total<small data-testid="text-total-max">/ {{ totalMax() }}</small></th>
+                  <th>Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.enrollmentID) {
+                  <tr>
+                    <td><div class="person-cell"><strong>{{ row.nameEn }}</strong><small>{{ row.sub }}</small>@if (row.deprived) {<app-deprived-tag />}</div></td>
+                    @for (cell of row.cells; track cell.key) {
+                      <td>
+                        <input class="grade-input" [class.is-missing]="cell.value === null && !cell.locked" [class.is-invalid]="cell.invalid" type="number" min="0" [attr.max]="cell.max" step="0.1" inputmode="decimal"
+                          [value]="inputValue(cell.value)" [disabled]="locked() || cell.locked" [attr.aria-label]="labels[cell.key] + ' for ' + row.nameEn" [attr.aria-invalid]="cell.invalid"
+                          (input)="update(row.enrollmentID, cell.key, $event)" [attr.data-testid]="'input-grade-' + cell.key + '-' + row.loginID" />
+                        @if (cell.serverError) {
+                          <small class="grade-error" [attr.data-testid]="'error-grade-' + cell.key + '-' + row.loginID">{{ cell.serverError }}</small>
+                        } @else if (cell.invalid) {
+                          <small class="grade-error">{{ cell.hint }}</small>
+                        }
+                      </td>
+                    }
+                    <td><strong [attr.data-testid]="'text-total-' + row.loginID">{{ row.total }}</strong></td>
+                    <td [attr.data-testid]="'text-letter-' + row.loginID">
+                      @if (row.letter) {
+                        <span class="grade-letter {{ row.letterClass }}" [attr.title]="row.result || null">{{ row.letter }}</span>
+                      } @else {
+                        <span class="ins-muted">{{ dash }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (rows().length === 0) {
+            <app-empty-state [icon]="usersIcon" heading="No students" [detail]="texts.noStudents" />
+          }
+        </section>
+
+        @if (dialogOpen()) {
+          @if (missing() > 0 || invalid() > 0) {
+            <app-grades-blocked-dialog [courseCode]="c.courseCode" [missing]="missing()" [studentsMissing]="studentsMissing()" [invalid]="invalid()" (close)="closeDialog()" (showMissing)="showMissing()" />
+          } @else {
+            <app-grades-submit-dialog [courseCode]="c.courseCode" [studentCount]="studentCount()" (close)="closeDialog()" (confirm)="confirmSubmit()" />
+          }
+        }
+      }
+    } @else {
+      <section class="panel">
+        <app-empty-state [icon]="bookIcon" heading="No courses" [detail]="texts.noCourses" />
+      </section>
+    }
+  }
+</div>

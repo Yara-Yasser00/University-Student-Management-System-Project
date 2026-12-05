@@ -1,0 +1,35 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-courses-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-courses-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="My Courses" description="Courses you lecture this term. Sections and labs are run by teaching assistants." />
+    @if (v.cards.length) {
+      <div class="instructor-course-grid">
+        @for (card of v.cards; track card.offeringID) {
+          <article class="panel ins-course-card" [attr.data-testid]="'card-course-' + card.testId">
+            <div class="ins-course-top"><span class="ins-code">{{ card.courseCode }}</span><span class="level-chip">{{ card.level }}</span></div>
+            <h2>{{ card.courseName }}</h2>
+            @if (card.departmentName) {
+              <p class="ins-muted">{{ card.departmentName }}</p>
+            }
+            <div class="ins-course-stats">
+              <div><strong>{{ card.enrolledCount }}</strong><span>Students</span></div>
+              <div><strong>{{ card.creditHours }}</strong><span>Credit hours</span></div>
+              <div><strong>{{ card.attendance }}</strong><span>Attendance</span></div>
+            </div>
+            <ul class="ins-meetings">
+              <li><b>Lecture</b><span>{{ card.lectureText }}</span></li>
+              @if (card.groupsLabel) {
+                <li><b>{{ card.groupsLabel }}</b><span>{{ card.groupsText }}</span></li>
+              }
+            </ul>
+            <button class="btn-primary full-width instructor-inline-button" (click)="open(card.offeringID)" [attr.data-testid]="'button-open-course-' + card.testId"><span>Open details</span><svg lucideArrowRight [size]="15"></svg></button>
+          </article>
+        }
+      </div>
+    } @else {
+      <section class="panel"><app-empty-state [icon]="bookIcon" heading="No courses" [detail]="noCoursesText" /></section>
+    }
+  }
+</div>

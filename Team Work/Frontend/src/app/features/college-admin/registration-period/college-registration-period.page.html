@@ -1,0 +1,69 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-period-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-period-retry">Try again</button>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Registration Period" [description]="description">
+      <button appPageHeadingAction class="btn-primary" (click)="save()" data-testid="button-save-period"><svg lucideSave [size]="16"></svg>{{ saved() ? 'Saved' : 'Save period' }}</button>
+    </app-page-heading>
+
+    <div class="ca-grid-2">
+      <section class="panel table-panel ca-period-status" data-testid="panel-period-status">
+        <p class="eyebrow">Current status</p>
+        <div class="ca-period-head"><app-status-pill [status]="d.status" /><strong data-testid="text-period-sentence">{{ sentence() }}</strong></div>
+        <p class="ins-muted">Students can add and remove courses only while registration is open.</p>
+        @if (overrideLocked()) {
+          <span class="controlled-tag" data-testid="tag-override-locked"><svg lucideLockKeyhole [size]="12"></svg>{{ lockedTag }}</span>
+        } @else if (control(); as c) {
+          <button [class]="c.danger ? 'btn-secondary ca-danger-outline' : 'btn-secondary'" (click)="confirming.set(true)" data-testid="button-toggle-period">
+            @if (c.icon === 'rotate') {
+              <svg lucideRotateCcw [size]="15"></svg>
+            } @else {
+              <svg lucidePower [size]="15"></svg>
+            }
+            {{ c.label }}
+          </button>
+        }
+      </section>
+      <section class="panel table-panel" data-testid="panel-period-dates">
+        <div class="section-heading">
+          <div><p class="eyebrow">Dates</p><h2>Registration windows</h2></div>
+          <svg lucideCalendarDays [size]="20" class="muted-icon"></svg>
+        </div>
+        <div class="ca-form-grid">
+          <app-field label="Registration opens">
+            <input class="field" type="date" [value]="opensAt()" (input)="onDate('opensAt', $event)" (change)="onDate('opensAt', $event)" data-testid="input-period-opens" />
+            <small class="ins-muted" data-testid="text-period-opens">{{ opensText() }}</small>
+            @if (fieldErrors()['opensAt']; as message) { <span class="field-error" data-testid="error-opensAt">{{ message }}</span> }
+          </app-field>
+          <app-field label="Registration closes">
+            <input class="field" type="date" [value]="closesAt()" (input)="onDate('closesAt', $event)" (change)="onDate('closesAt', $event)" data-testid="input-period-closes" />
+            <small class="ins-muted" data-testid="text-period-closes">{{ closesText() }}</small>
+            @if (fieldErrors()['closesAt']; as message) { <span class="field-error" data-testid="error-closesAt">{{ message }}</span> }
+          </app-field>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel table-panel" data-testid="panel-period-progress">
+      <div class="section-heading"><div><p class="eyebrow">Progress</p><h2>Registration by level</h2></div></div>
+      <div class="ca-reg-progress">
+        @for (row of progress(); track row.level) {
+          <div class="ca-reg-row" [attr.data-testid]="'row-progress-' + row.level.toLowerCase()">
+            <strong>{{ row.level }}</strong>
+            <div class="ca-bar-track"><i [style.width.%]="row.pct"></i></div>
+            <span>{{ row.text }}</span>
+            <small class="ca-not-registered">{{ row.notRegistered }}</small>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+@if (confirming() && control(); as c) {
+  <app-confirm [title]="c.title" [body]="c.body" [confirmLabel]="c.confirmLabel" [danger]="c.danger" (cancel)="confirming.set(false)" (confirm)="confirmOverride()" />
+}
+@if (notice()) {
+  <app-notice [message]="notice()" (close)="notice.set('')" />
+}

@@ -1,0 +1,63 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-registration-form-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-registration-form-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="Student Registration Form" [description]="description" [hideOnPrint]="true">
+      @if (canPrint()) {
+        <div appPageHeadingAction class="action-row no-print">
+          <button class="btn-secondary" (click)="print()" data-testid="button-print-registration-form"><svg lucidePrinter [size]="16"></svg>Print</button>
+          <button class="btn-primary" (click)="print()" data-testid="button-download-registration-pdf"><svg lucideFileDown [size]="16"></svg>Download PDF</button>
+        </div>
+      } @else {
+        <span appPageHeadingAction class="controlled-tag no-print" data-testid="tag-printing-disabled"><svg lucideLockKeyhole [size]="12"></svg>Printing disabled by the University Admin</span>
+      }
+    </app-page-heading>
+    @if (v.decision === 'Approved') {
+      <div class="notice notice-info no-print" data-testid="notice-advisor-approved"><svg lucideCheckCircle2 [size]="17"></svg><span>{{ approvedText }}</span></div>
+    } @else if (v.decision === 'ChangesRequested') {
+      <div class="notice notice-warn no-print" data-testid="notice-advisor-changes"><svg lucideAlertTriangle [size]="16"></svg><span>{{ changesText }}@if (v.advisorNote) {<span data-testid="text-advisor-note">{{ v.advisorNote }}</span>}</span></div>
+    }
+    <div appFitScale>
+    <section class="print-form panel student-registration-document">
+      <div class="student-document-header">
+        <img class="document-logo" [src]="huLogo" alt="Hurghada University" />
+        <div class="document-title-block"><strong>HURGHADA UNIVERSITY</strong><h2>Student Registration Form</h2><p>{{ v.yearLine }}</p></div>
+        <img class="document-logo" [src]="v.collegeLogo" [alt]="form()!.student.collegeNameEn" />
+      </div>
+      <div class="form-info-grid">
+        @for (field of v.info; track field[0]) {
+          <div class="detail-item"><span>{{ field[0] }}</span><strong>{{ field[1] }}</strong></div>
+        }
+      </div>
+      <h2 class="student-document-section-title">Registered Courses</h2>
+      <div class="table-wrap student-table-wrap">
+        <table class="data-table student-portal-table student-registration-form-table">
+          <colgroup><col style="width: 11%" /><col style="width: 25%" /><col style="width: 13%" /><col style="width: 12%" /><col style="width: 13%" /><col style="width: 13%" /><col style="width: 13%" /></colgroup>
+          <thead><tr><th>Code</th><th>Name</th><th>Group</th><th>Credit Hours</th><th>Lecture Hours</th><th>Section Hours</th><th>Lab Hours</th></tr></thead>
+          <tbody>
+            @for (row of v.rows; track row.code) {
+              <tr><td class="student-code">{{ row.code }}</td><td>{{ row.name }}</td><td>{{ row.group }}</td><td>{{ row.credits }}</td><td>{{ row.lectureHours }}</td><td>{{ row.sectionHours }}</td><td>{{ row.labHours }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="form-totals"><span>Total Registered Hours <strong data-testid="text-registered-hours">{{ v.registeredHours }}</strong></span><span>Registration Date <strong data-testid="text-registration-date">{{ v.date }}</strong></span></div>
+      <div class="student-form-closing">
+      <h2 class="student-document-section-title">Student Responsibility</h2>
+      <ol class="responsibility-list student-responsibility-list">
+        <li>The student is responsible for the accuracy of the data, course codes, and group numbers to be registered.</li>
+        <li>The academic advisor must review the registration to verify item 1 and sign after review.</li>
+        <li>The signatures of the student and the academic advisor on the registration form confirm the data provided.</li>
+      </ol>
+      <div class="signature-grid student-form-signatures" [class.two-signatures]="!v.hasDepartment" data-testid="registration-form-signatures">
+        <span>Student<div></div></span><span>Advisor<div></div></span>
+        @if (v.hasDepartment) {
+          <span>Head of Department<div></div></span>
+        }
+      </div>
+      </div>
+    </section>
+    </div>
+  }
+</div>

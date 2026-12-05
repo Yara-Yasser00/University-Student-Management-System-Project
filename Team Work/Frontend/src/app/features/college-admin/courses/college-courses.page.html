@@ -1,0 +1,34 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  <app-page-heading [eyebrow]="eyebrow()" title="Courses" description="Choose a department, or the general courses, to manage the courses." />
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-courses-summary-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-courses-summary-retry">Try again</button>
+  } @else if (summary(); as s) {
+    <div class="instructor-course-grid">
+      <article class="panel ins-course-card" data-testid="card-general-courses">
+        <div class="ins-course-top"><span class="ins-code">GEN</span><app-status-pill status="Active" /></div>
+        <h2>General Courses</h2>
+        <p class="ins-muted">Offered to: All departments</p>
+        <div class="ins-course-stats">
+          <div><strong data-testid="text-general-course-count">{{ s.general.courseCount }}</strong><span>Courses</span></div>
+          <div><strong data-testid="text-general-active-count">{{ s.general.activeCount }}</strong><span>Active</span></div>
+          <div><strong>All</strong><span>Departments</span></div>
+        </div>
+        <button class="btn-primary full-width instructor-inline-button" (click)="open(generalCode)" [attr.data-testid]="'button-open-department-' + generalCode"><span>Open courses</span><svg lucideArrowRight [size]="15"></svg></button>
+      </article>
+      @for (dept of departments(); track dept.departmentID) {
+        <article class="panel ins-course-card" [attr.data-testid]="'card-department-' + dept.departmentID">
+          <div class="ins-course-top"><span class="ins-code">{{ dept.code }}</span><app-status-pill [status]="dept.status" /></div>
+          <h2>{{ dept.name }}</h2>
+          <p class="ins-muted">{{ dept.head }}</p>
+          <div class="ins-course-stats">
+            <div><strong>{{ dept.courseCount }}</strong><span>Courses</span></div>
+            <div><strong>{{ dept.activeCount }}</strong><span>Active</span></div>
+            <div><strong>{{ dept.studentCount }}</strong><span>Students</span></div>
+          </div>
+          <button class="btn-primary full-width instructor-inline-button" (click)="open(dept.departmentID)" [attr.data-testid]="'button-open-department-' + dept.departmentID"><span>Open courses</span><svg lucideArrowRight [size]="15"></svg></button>
+        </article>
+      }
+    </div>
+  }
+</div>

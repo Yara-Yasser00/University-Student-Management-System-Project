@@ -1,0 +1,43 @@
+<app-modal [title]="editing() ? 'Edit College Admin' : 'Add College Admin'" eyebrow="College admins" testId="dialog-admin-form" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-admin-form-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid">
+    <app-field label="English name">
+      <input class="field" [value]="form().nameEn" (input)="set('nameEn', $any($event.target).value)" placeholder="First Last" data-testid="input-admin-name-en" />
+      @if (fieldErrors()['nameEn']; as message) { <span class="field-error" data-testid="error-nameEn">{{ message }}</span> }
+    </app-field>
+    <app-field label="Arabic name">
+      <input class="field" dir="rtl" [value]="form().nameAr" (input)="set('nameAr', $any($event.target).value)" data-testid="input-admin-name-ar" />
+      @if (fieldErrors()['nameAr']; as message) { <span class="field-error" data-testid="error-nameAr">{{ message }}</span> }
+    </app-field>
+    <app-field label="National ID">
+      @if (editing()) {
+        <div class="field uni-locked-field" data-testid="text-admin-national-id"><svg lucideLockKeyhole [size]="13"></svg>Cannot be changed</div>
+      } @else {
+        <input class="field" inputmode="numeric" maxlength="14" [value]="form().nationalID" (input)="set('nationalID', $any($event.target).value)" data-testid="input-admin-national-id" />
+      }
+      @if (fieldErrors()['nationalID']; as message) { <span class="field-error" data-testid="error-nationalID">{{ message }}</span> }
+    </app-field>
+    <app-field label="University email">
+      <div class="field uni-locked-field" data-testid="text-admin-email-hint"><svg lucideLockKeyhole [size]="13"></svg>{{ editing() ? record()?.email : emailHint() }}</div>
+    </app-field>
+    <app-field label="Mobile">
+      <input class="field" [value]="form().mobile" (input)="set('mobile', $any($event.target).value)" placeholder="+20 1xx xxx xxxx" data-testid="input-admin-mobile" />
+      @if (fieldErrors()['mobile']; as message) { <span class="field-error" data-testid="error-mobile">{{ message }}</span> }
+    </app-field>
+    <app-field label="College" [wide]="true">
+      <select class="field" [value]="form().collegeCode" (change)="set('collegeCode', $any($event.target).value)" data-testid="select-admin-college">
+        @for (item of options(); track item.code) {
+          <option [value]="item.code" [selected]="form().collegeCode === item.code">{{ item.label }}</option>
+        }
+      </select>
+      @if (fieldErrors()['collegeCode']; as message) { <span class="field-error" data-testid="error-collegeCode">{{ message }}</span> }
+    </app-field>
+  </div>
+  <p class="ins-muted uni-form-note">The university email is created from the English name. The temporary password is shown once after saving.</p>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-admin"><svg lucideSave [size]="15"></svg>Save admin</button>
+  </ng-container>
+</app-modal>

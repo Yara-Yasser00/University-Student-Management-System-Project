@@ -1,0 +1,11 @@
+@if (centredError(); as shown) {
+  <div class="portal-shell">
+    <main class="portal-main login-form-area">
+      @defer (on immediate) {
+        <app-error-screen [error]="shown.error" />
+      }
+    </main>
+  </div>
+} @else {
+  <router-outlet />
+}

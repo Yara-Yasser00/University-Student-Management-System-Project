@@ -1,0 +1,135 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-schedule-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="start()" data-testid="button-schedule-retry">Try again</button>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Lecture Schedule" [description]="description">
+      <div appPageHeadingAction class="action-row">
+        <button class="btn-secondary" (click)="saveDraft()" data-testid="button-save-schedule"><svg lucideSave [size]="16"></svg>Save draft</button>
+        <button class="btn-primary" (click)="confirmPublish.set(true)" data-testid="button-publish-schedule"><svg lucideSend [size]="16"></svg>Publish {{ level() }}</button>
+      </div>
+    </app-page-heading>
+
+    <div class="level-tabs ca-schedule-tabs" role="tablist" aria-label="Level">
+      @for (t of tabs(); track t.level) {
+        <button type="button" role="tab" [attr.aria-selected]="t.active" [class.active]="t.active" (click)="selectLevel(t.level)" [attr.data-testid]="'tab-schedule-' + t.level.toLowerCase()">
+          {{ t.level }}<small class="ca-tab-status {{ t.cls }}" [attr.data-testid]="'text-tab-status-' + t.level.toLowerCase()">{{ t.text }}</small>
+        </button>
+      }
+    </div>
+
+    @if (info()) {
+      <div class="notice notice-info" data-testid="notice-schedule-info"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ info() }}</span></div>
+    }
+
+    <section class="panel ca-offer-list" data-testid="panel-course-meetings">
+      <div class="section-heading">
+        <div><p class="eyebrow" data-testid="text-meetings-eyebrow">{{ panelEyebrow() }}</p><h2>Course meetings</h2></div>
+        <app-status-pill [status]="statusText()" />
+      </div>
+      @for (row of rows(); track row.course.courseID) {
+        @if (row.course.offering; as offer) {
+          <div class="ca-offer" [class.open]="openCourse() === row.course.courseID" [attr.data-testid]="'offer-' + row.code">
+            <button class="ca-offer-summary" (click)="toggle(row.course)" [attr.aria-expanded]="openCourse() === row.course.courseID" [attr.data-testid]="'button-open-offer-' + row.code">
+              @if (openCourse() === row.course.courseID) {
+                <svg lucideChevronDown [size]="16"></svg>
+              } @else {
+                <svg lucideChevronRight [size]="16"></svg>
+              }
+              <span class="ins-code">{{ row.course.courseCode }}</span><strong>{{ row.course.courseName }}</strong>
+              <span class="ca-offer-meta" [attr.data-testid]="'text-offer-meta-' + row.code">{{ row.meta }}</span>
+            </button>
+            @if (openCourse() === row.course.courseID) {
+              <div class="ca-offer-body">
+                <h3 class="ca-form-title">Lecture · {{ hoursText(row.course.creditHours) }}</h3>
+                <div class="ca-form-grid ca-form-grid-4">
+                  <app-field label="Instructor">
+                    <select class="field" (change)="changeLecture(offer, 'instructor', $event)" [attr.data-testid]="'select-instructor-' + row.code">
+                      @for (item of row.instructors; track item.staffID) { <option [value]="item.staffID" [selected]="item.staffID === offer.instructorStaffID">{{ item.nameEn }}</option> }
+                    </select>
+                  </app-field>
+                  <app-field label="Day">
+                    <select class="field" (change)="changeLecture(offer, 'day', $event)" [attr.data-testid]="'select-day-' + row.code">
+                      @for (day of days; track day) { <option [value]="day" [selected]="day === offer.day">{{ dayName(day) }}</option> }
+                    </select>
+                  </app-field>
+                  <app-field [label]="'Start (ends ' + short(offer.endTime) + ')'">
+                    <select class="field" (change)="changeLecture(offer, 'start', $event)" [attr.data-testid]="'select-start-' + row.code">
+                      @for (time of row.starts; track time) { <option [value]="time" [selected]="time === short(offer.startTime)">{{ time }}</option> }
+                    </select>
+                  </app-field>
+                  <app-field label="Room">
+                    <select class="field" (change)="changeLecture(offer, 'room', $event)" [attr.data-testid]="'select-room-' + row.code">
+                      @for (room of row.rooms; track room) { <option [value]="room" [selected]="room === offer.roomCode">{{ room }}</option> }
+                    </select>
+                  </app-field>
+                </div>
+                @if (row.course.activityType !== 'None') {
+                  <h3 class="ca-form-title">{{ row.course.activityType }} groups · 2 hours each</h3>
+                  <div class="table-wrap instructor-table-wrap ca-group-wrap">
+                    <table class="data-table instructor-table ca-group-table">
+                      <thead><tr><th>Group</th><th>Teaching Assistant</th><th>Day</th><th>Start</th><th>Room</th><th>Seats</th><th></th></tr></thead>
+                      <tbody>
+                        @for (group of offer.groups; track group.groupID) {
+                          <tr [attr.data-testid]="'row-group-' + group.groupID">
+                            <td><strong>{{ row.course.activityType }} {{ group.groupNumber }}</strong></td>
+                            <td>
+                              <select class="field" [attr.aria-label]="'Teaching Assistant, ' + row.course.activityType + ' ' + group.groupNumber" (change)="changeGroup(group, 'ta', $event)" [attr.data-testid]="'select-group-ta-' + group.groupID">
+                                @for (item of taOptions(group); track item.staffID) { <option [value]="item.staffID" [selected]="item.staffID === group.taStaffID">{{ item.nameEn }}</option> }
+                              </select>
+                            </td>
+                            <td>
+                              <select class="field" [attr.aria-label]="'Day, ' + row.course.activityType + ' ' + group.groupNumber" (change)="changeGroup(group, 'day', $event)" [attr.data-testid]="'select-group-day-' + group.groupID">
+                                @for (day of days; track day) { <option [value]="day" [selected]="day === group.day">{{ dayName(day) }}</option> }
+                              </select>
+                            </td>
+                            <td>
+                              <select class="field" [attr.aria-label]="'Start, ' + row.course.activityType + ' ' + group.groupNumber" (change)="changeGroup(group, 'start', $event)" [attr.data-testid]="'select-group-start-' + group.groupID">
+                                @for (time of groupStarts; track time) { <option [value]="time" [selected]="time === short(group.startTime)">{{ time }}</option> }
+                              </select>
+                            </td>
+                            <td>
+                              <select class="field" [attr.aria-label]="'Room, ' + row.course.activityType + ' ' + group.groupNumber" (change)="changeGroup(group, 'room', $event)" [attr.data-testid]="'select-group-room-' + group.groupID">
+                                @for (room of roomOptions(group.roomCode); track room) { <option [value]="room" [selected]="room === group.roomCode">{{ room }}</option> }
+                              </select>
+                            </td>
+                            <td>
+                              <input class="field" type="number" min="0" [value]="group.seatCapacity" [attr.aria-label]="'Seats, ' + row.course.activityType + ' ' + group.groupNumber"
+                                (blur)="commitSeats(group, $event)" (keydown.enter)="seatsEnter($event)" [attr.data-testid]="'input-group-seats-' + group.groupID" />
+                            </td>
+                            <td><button class="icon-button" [attr.aria-label]="'Remove ' + row.course.activityType + ' ' + group.groupNumber" [attr.title]="'Remove ' + row.course.activityType + ' ' + group.groupNumber" (click)="askRemoveGroup(row.course.courseCode, group)" [attr.data-testid]="'button-remove-group-' + group.groupID"><svg lucideTrash2 [size]="15"></svg></button></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <button class="btn-secondary ca-add-group" (click)="addGroup(row.course)" [attr.data-testid]="'button-add-group-' + row.code"><svg lucidePlus [size]="14"></svg>Add {{ row.course.activityType.toLowerCase() }} group</button>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="ca-offer ca-offer-empty" [attr.data-testid]="'offer-' + row.code">
+            <div class="ca-offer-summary"><span class="ins-code">{{ row.course.courseCode }}</span><strong>{{ row.course.courseName }}</strong><span class="ins-muted">Not scheduled this term</span></div>
+            <button class="btn-secondary" (click)="scheduleCourse(row.course)" [attr.data-testid]="'button-schedule-course-' + row.code"><svg lucidePlus [size]="14"></svg>Schedule course</button>
+          </div>
+        }
+      }
+      @if (!rows().length) {
+        <app-empty-state [icon]="emptyIcon" heading="No courses at this level" detail="Active courses of this level appear here." />
+      }
+    </section>
+
+    <app-timetable [events]="events()" layout="schedule" note="Updates as you edit" emptyText="No lectures or groups at this level yet." />
+  }
+</div>
+
+@if (notice()) {
+  <app-notice [message]="notice()" (close)="notice.set('')" />
+}
+@if (removing(); as r) {
+  <app-confirm [title]="r.text.title" [body]="r.text.body" confirmLabel="Remove" [danger]="true" (cancel)="removing.set(null)" (confirm)="removeGroup(r.group)" />
+}
+@if (confirmPublish()) {
+  <app-confirm [title]="'Publish the ' + level() + ' schedule?'" [body]="publishBody()" confirmLabel="Publish" (cancel)="confirmPublish.set(false)" (confirm)="publish()" />
+}

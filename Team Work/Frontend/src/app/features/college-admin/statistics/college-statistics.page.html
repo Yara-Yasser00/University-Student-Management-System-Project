@@ -1,0 +1,75 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-statistics-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-statistics-retry">Try again</button>
+  } @else if (empty()) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Academic Success Statistics" [description]="description" />
+    <section class="panel" data-testid="panel-statistics-empty">
+      <app-empty-state [icon]="emptyIcon" [heading]="noResults" detail="" />
+    </section>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Academic Success Statistics" [description]="description">
+      <select appPageHeadingAction class="field compact-field" (change)="selectTerm($event)" aria-label="Term" data-testid="select-statistics-term">
+        @for (term of termOptions(); track term.termID) {
+          <option [value]="'' + term.termID" [selected]="term.termID === d.term.termID">{{ termText(term) }}</option>
+        }
+      </select>
+    </app-page-heading>
+
+    <section class="panel table-panel" data-testid="panel-statistics-departments">
+      <div class="section-heading"><div><p class="eyebrow">Department outcomes</p><h2>Success rate by department</h2></div></div>
+      <div class="ca-stat-grid">
+        @for (row of departments(); track row.key) {
+          <div class="ca-stat-card" [attr.data-testid]="'card-division-' + row.key">
+            @if (row.assessed > 0) {
+              <app-ring [value]="row.successRate" label="passed" />
+            } @else {
+              <span class="attendance-ring" style="background: hsl(var(--secondary))" [attr.data-testid]="'ring-empty-' + row.key"><span><strong>—</strong><small>passed</small></span></span>
+            }
+            <div><strong>{{ row.name }}</strong><small>{{ row.passed }} passed · {{ row.failed }} failed</small><small>{{ row.assessed }} students assessed · {{ note }}</small></div>
+          </div>
+        }
+      </div>
+      <p class="ca-bars-note" data-testid="text-statistics-total">{{ generalDivision }} (Freshman and Sophomore) + departments (Junior and Senior) = {{ totalText() }} students assessed ({{ note }})</p>
+    </section>
+
+    <section class="panel table-panel" data-testid="panel-statistics-levels">
+      <div class="section-heading"><div><p class="eyebrow">Level outcomes</p><h2>Success rate by level</h2></div></div>
+      <div class="ca-stat-grid">
+        @for (row of levels(); track row.key) {
+          <div class="ca-stat-card" [attr.data-testid]="'card-level-' + row.key">
+            @if (row.assessed > 0) {
+              <app-ring [value]="row.successRate" label="passed" />
+            } @else {
+              <span class="attendance-ring" style="background: hsl(var(--secondary))" [attr.data-testid]="'ring-empty-' + row.key"><span><strong>—</strong><small>passed</small></span></span>
+            }
+            <div><strong>{{ row.name }}</strong><small>{{ row.passed }} passed · {{ row.failed }} failed</small><small>{{ row.assessed }} students assessed · {{ note }}</small></div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="panel table-panel" data-testid="panel-statistics-failures">
+      <div class="section-heading"><div><p class="eyebrow">Needs review</p><h2>Courses with the highest failure rate</h2></div><svg lucideAlertTriangle [size]="20" class="muted-icon"></svg></div>
+      @if (failures().length) {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table" data-testid="table-statistics-failures">
+            <colgroup><col style="width: 50%" /><col style="width: 20%" /><col style="width: 30%" /></colgroup>
+            <thead><tr><th>Course</th><th>Level</th><th>Failure rate</th></tr></thead>
+            <tbody>
+              @for (row of failures(); track row.courseID) {
+                <tr [attr.data-testid]="'row-failure-' + row.courseID">
+                  <td><span class="ins-code">{{ row.courseCode }}</span> {{ row.courseName }}</td>
+                  <td>{{ row.level }}</td>
+                  <td><div class="ca-fail-cell"><div class="ca-bar-track ca-bar-danger"><i [style.width.%]="barWidth(row.failureRate)"></i></div><strong>{{ row.failureRate }}%</strong></div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state [icon]="emptyIcon" [heading]="noFailures" detail="" />
+      }
+    </section>
+  }
+</div>

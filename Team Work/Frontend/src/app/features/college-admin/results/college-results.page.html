@@ -1,0 +1,59 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-results-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-results-retry">Try again</button>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" title="Results" [description]="description" />
+
+    <div class="student-attendance-summary ca-status-cards" data-testid="cards-results">
+      @for (card of cards(); track card.key) {
+        <div class="student-summary-card attendance-stat {{ card.cls }}" [attr.data-testid]="'card-results-' + card.key">
+          <span>{{ card.label }}</span><strong>{{ card.value }}</strong><small>{{ card.caption }}</small>
+        </div>
+      }
+    </div>
+
+    <section class="panel table-panel" data-testid="panel-results">
+      <div class="directory-toolbar">
+        <select class="field compact-field" [value]="level()" (change)="selectLevel($event)" aria-label="Level" data-testid="select-results-level">
+          <option value="" [selected]="level() === ''">All levels</option>
+          @for (item of levels; track item) { <option [value]="item" [selected]="level() === item">{{ item }}</option> }
+        </select>
+        <select class="field compact-field" [value]="status()" (change)="selectStatus($event)" aria-label="Status" data-testid="select-results-status">
+          <option value="" [selected]="status() === ''">All statuses</option>
+          @for (item of statuses; track item) { <option [value]="item" [selected]="status() === item">{{ item }}</option> }
+        </select>
+        <span class="result-count" data-testid="text-results-count">{{ countText() }}</span>
+      </div>
+      @if (d.items.length) {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table ca-results-list" data-testid="table-results">
+            <colgroup><col style="width: 30%" /><col style="width: 19%" /><col style="width: 11%" /><col style="width: 10%" /><col style="width: 11%" /><col style="width: 11%" /><col style="width: 8%" /></colgroup>
+            <thead><tr><th>Course</th><th>Instructor</th><th>Level</th><th>Students</th><th>Pass rate</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              @for (row of d.items; track row.offeringID) {
+                <tr [attr.data-testid]="'row-result-' + row.offeringID">
+                  <td><span class="ins-code">{{ row.courseCode }}</span> {{ row.courseName }}</td>
+                  <td>{{ row.instructorName }}</td>
+                  <td>{{ row.level }}</td>
+                  <td>{{ row.studentCount }}</td>
+                  <td>
+                    @if (row.passRate == null) {
+                      <span class="ins-muted">—</span>
+                    } @else {
+                      <span class="status-pill {{ rateTone(row.passRate) }}">{{ row.passRate }}%</span>
+                    }
+                  </td>
+                  <td><app-status-pill [status]="row.status" /></td>
+                  <td><button class="btn-ghost instructor-inline-button" (click)="open(row)" [attr.data-testid]="'button-open-result-' + code(row)"><span>Open</span><svg lucideArrowRight [size]="14"></svg></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state [icon]="emptyIcon" heading="No courses found" detail="No course results match these filters." />
+      }
+    </section>
+  }
+</div>

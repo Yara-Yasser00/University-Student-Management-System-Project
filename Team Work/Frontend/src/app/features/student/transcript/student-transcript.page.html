@@ -1,0 +1,49 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-transcript-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-transcript-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="eyebrow" title="Academic Transcript" [description]="description" [hideOnPrint]="true">
+      @if (canDownload()) {
+        <div appPageHeadingAction class="action-row no-print">
+          <button class="btn-secondary" (click)="print()" data-testid="button-print-transcript"><svg lucidePrinter [size]="16"></svg>Print Transcript</button>
+          <button class="btn-primary" (click)="print()" data-testid="button-download-transcript"><svg lucideFileDown [size]="16"></svg>Download PDF</button>
+        </div>
+      } @else {
+        <span appPageHeadingAction class="controlled-tag no-print" data-testid="tag-transcript-locked"><svg lucideLockKeyhole [size]="12"></svg>Download disabled by the University Admin</span>
+      }
+    </app-page-heading>
+    <section class="transcript panel student-transcript" data-testid="transcript-document">
+      <div class="student-document-header">
+        <img class="document-logo" [src]="huLogo" alt="Hurghada University" />
+        <div class="document-title-block"><p class="eyebrow">Office of the Registrar</p><h2>Academic Transcript</h2><p data-testid="text-issue-date">{{ v.issueLine }}</p></div>
+        <img class="document-logo" [src]="v.collegeLogo" [alt]="v.collegeName" />
+      </div>
+      <div class="transcript-student transcript-info">
+        @for (field of v.info; track field[0]) {
+          <div><span>{{ field[0] }}</span><strong>{{ field[1] }}</strong></div>
+        }
+      </div>
+      @if (!v.terms.length) {
+        <app-empty-state [icon]="emptyIcon" [heading]="noTermsHeading" [detail]="noTermsDetail" />
+      }
+      @for (term of v.terms; track term.termID) {
+        <section class="transcript-term student-transcript-term" [attr.data-testid]="'transcript-term-' + term.termID">
+          <h3>{{ term.title }}</h3>
+          <table class="student-transcript-table">
+            <colgroup><col style="width: 16%" /><col style="width: 56%" /><col style="width: 14%" /><col style="width: 14%" /></colgroup>
+            <thead><tr><th>Code</th><th>Course Title</th><th>Credits</th><th>Grade</th></tr></thead>
+            <tbody>
+              @for (course of term.courses; track $index) {
+                <tr><td class="student-code">{{ course.courseCode }}</td><td>{{ course.courseName }}</td><td>{{ course.creditHours }}</td><td [class]="letterClass(course.passed)" [attr.title]="passedText(course.passed) || null" [attr.data-testid]="'text-transcript-letter-' + term.termID + '-' + $index">{{ course.letter }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+        <p class="transcript-term-metrics"><span>Semester GPA <strong>{{ term.semester }}</strong></span><span>Cumulative GPA <strong>{{ term.cumulative }}</strong></span></p>
+      }
+      <div class="transcript-footer" data-testid="transcript-footer"><div><span>Cumulative GPA</span><strong>{{ v.footerGpa }}</strong></div><div><span>Total Earned Credit Hours</span><strong>{{ v.totalEarnedHours }}</strong></div></div>
+      <div class="transcript-signatures student-transcript-signatures"><div class="signature-line">Registrar</div><div class="signature-line">College Dean</div><div class="stamp-space">College Stamp</div></div>
+    </section>
+  }
+</div>

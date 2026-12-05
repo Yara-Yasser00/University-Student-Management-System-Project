@@ -1,0 +1,74 @@
+<div class="portal-content">
+  @if (loadError()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-attendance-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ loadError() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-attendance-retry">Try again</button>
+  } @else if (view(); as v) {
+    @if (details(); as d) {
+      <app-page-heading [eyebrow]="v.term + ' · ' + d.course.courseCode" title="Attendance Details" description="Late arrivals count as attended. The percentage combines lecture and course activity sessions.">
+        <button appPageHeadingAction class="btn-secondary" (click)="back()" data-testid="button-back-attendance-courses">Back to courses</button>
+      </app-page-heading>
+      <app-info-strip [fields]="v.info" className="attendance-student-info" />
+      <div class="student-attendance-summary attendance-summary-v2">
+        <div class="student-summary-card attendance-ring-card">
+          <span class="attendance-ring attendance-ring-lg" [style.background]="d.ring" data-testid="ring-attendance-overall">
+            <span><strong>{{ d.course.percent }}%</strong><small>attendance</small></span>
+          </span>
+          <div class="attendance-ring-copy"><span>Overall attendance</span>@if (d.tone) {<span class="status-pill {{ d.tone.className }}">{{ d.tone.label }}</span>}@if (d.course.deprived) {<app-deprived-tag />}</div>
+        </div>
+        @for (card of d.summary; track card.label) {
+          <div class="student-summary-card attendance-stat {{ card.className }}" [attr.data-testid]="card.testId">
+            <span>{{ card.label }}</span><strong>{{ card.value }}</strong><small>{{ card.hint }}</small>
+          </div>
+        }
+      </div>
+      <section class="panel table-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">{{ d.course.courseCode }} · {{ d.course.courseName }}</p><h2>Session records</h2></div>
+          <span class="status-pill {{ d.tone?.className ?? 'status-neutral' }}" data-testid="pill-attendance-combined">{{ d.combined }}</span>
+        </div>
+        @if (d.noSessions) {
+          <app-empty-state [icon]="emptyIcon" [heading]="noSessionsText" />
+        } @else {
+          <div class="grade-tabs" role="tablist" aria-label="Attendance session type">
+            <button type="button" role="tab" [attr.aria-selected]="tab() === 'Lecture'" [class.active]="tab() === 'Lecture'" (click)="tab.set('Lecture')" data-testid="tab-attendance-lecture">Lecture</button>
+            @if (d.activity) {
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'Activity'" [class.active]="tab() === 'Activity'" (click)="tab.set('Activity')" data-testid="tab-attendance-activity">{{ d.activity }}</button>
+            }
+          </div>
+          <h3 class="student-attendance-table-heading">{{ d.selectedType }} sessions</h3>
+          <div class="table-wrap student-table-wrap">
+            <table class="data-table student-portal-table student-attendance-table">
+              <colgroup><col style="width: 15%" /><col style="width: 26%" /><col style="width: 25%" /><col style="width: 34%" /></colgroup>
+              <thead><tr><th>Session</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (row of d.rows; track $index) {
+                  <tr><td>{{ row.session }}</td><td class="student-date">{{ row.date }}</td><td>{{ row.time }}</td><td><span class="status-pill {{ row.className }}">{{ row.status }}</span></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    } @else {
+      <app-page-heading [eyebrow]="v.listEyebrow" title="Attendance" description="Attendance percentages include all recorded course activities.">
+        <button appPageHeadingAction class="btn-secondary" (click)="print()" data-testid="button-print-attendance"><svg lucidePrinter [size]="16"></svg>Print record</button>
+      </app-page-heading>
+      <app-info-strip [fields]="v.info" className="attendance-student-info" />
+      @if (!v.cards.length) {
+        <app-empty-state [icon]="emptyIcon" [heading]="noCoursesHeading" [detail]="noCoursesDetail" />
+      } @else {
+        <div class="attendance-course-grid">
+          @for (card of v.cards; track card.course.offeringID) {
+            <button type="button" class="panel attendance-course-card" (click)="open(card.course)" [attr.data-testid]="'button-course-attendance-' + card.testCode">
+              <span class="attendance-ring" [style.background]="card.ring">
+                <span><strong>{{ card.course.percent }}%</strong><small>attendance</small></span>
+              </span>
+              <span class="attendance-course-copy"><strong>{{ card.course.courseName }}</strong><small><span class="student-code">{{ card.course.courseCode }}</span> · {{ card.credits }}</small><small>{{ card.course.attended }} / {{ card.course.total }} sessions attended</small>@if (card.tone) {<span class="status-pill {{ card.tone.className }}">{{ card.tone.label }}</span>}@if (card.course.deprived) {<app-deprived-tag />}</span>
+              <svg lucideArrowRight [size]="17"></svg>
+            </button>
+          }
+        </div>
+      }
+    }
+  }
+</div>

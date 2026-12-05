@@ -1,0 +1,138 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-result-not-found">
+      <h3>Course not found</h3>
+      <button class="btn-secondary" (click)="back()" data-testid="button-back-results">Back to results</button>
+    </section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-result-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-result-retry">Try again</button>
+  } @else if (data(); as d) {
+    <app-page-heading [eyebrow]="eyebrow()" [title]="title()" [description]="description()">
+      <div appPageHeadingAction class="action-row">
+        <button class="btn-secondary" (click)="back()" data-testid="button-back-results"><svg lucideArrowLeft [size]="15"></svg>All courses</button>
+        @if (d.status === 'Submitted') {
+          <button class="btn-secondary ca-danger-outline" (click)="openReturn()" data-testid="button-return-results"><svg lucideRotateCcw [size]="15"></svg>Return to instructor</button>
+          <button class="btn-primary" (click)="openConfirm('approve')" data-testid="button-approve-results"><svg lucideCheckCircle2 [size]="15"></svg>Approve</button>
+        }
+        @if (d.status === 'Approved') {
+          <button class="btn-primary" (click)="openConfirm('publish')" data-testid="button-publish-results"><svg lucideSend [size]="15"></svg>Publish to students</button>
+        }
+      </div>
+    </app-page-heading>
+
+    <section class="panel ins-grade-status">
+      <div><p class="eyebrow">Status</p><app-status-pill [status]="d.status" /></div>
+      <ol class="ins-steps" aria-label="Result status">
+        @for (step of steps; track step; let i = $index) {
+          <li [class]="stepClass(i)"><span>{{ i + 1 }}</span>{{ step }}</li>
+        }
+      </ol>
+    </section>
+
+    @if (info()) {
+      <div class="notice notice-info" data-testid="notice-result-info"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ info() }}</span></div>
+    }
+    @if (d.status === 'Draft' || d.status === 'Returned') {
+      <div class="notice notice-info" data-testid="notice-result-status"><svg lucideLockKeyhole [size]="16"></svg><span>The instructor has not submitted this course yet. @if (d.returnReason) {Returned with note: “{{ d.returnReason }}”}</span></div>
+    }
+    @if (d.status === 'Published') {
+      <div class="notice notice-info" data-testid="notice-result-status"><svg lucideCheckCircle2 [size]="16"></svg><span>{{ publishedNote }}</span></div>
+    }
+
+    <div class="student-attendance-summary ca-status-cards" data-testid="cards-result-summary">
+      <div class="student-summary-card attendance-stat stat-present" data-testid="card-summary-passed"><span>Passed</span><strong>{{ d.summary.passed }}</strong><small data-testid="text-legend-passed">{{ legend.passed }}</small></div>
+      <div class="student-summary-card attendance-stat stat-absent" data-testid="card-summary-failed"><span>Failed</span><strong>{{ d.summary.failed }}</strong><small data-testid="text-legend-failed">{{ legend.failed }}</small></div>
+      <div class="student-summary-card attendance-stat stat-total" data-testid="card-summary-rate"><span>Success rate</span><strong>{{ d.summary.successRate }}%</strong><small>Of graded students</small></div>
+      <div class="student-summary-card attendance-stat stat-muted" data-testid="card-summary-incomplete"><span>Incomplete</span><strong>{{ d.summary.incomplete }}</strong><small>Missing components</small></div>
+    </div>
+
+    <section class="panel table-panel" data-testid="panel-result-students">
+      <div class="table-wrap instructor-table-wrap">
+        <table class="data-table instructor-table ins-grade-table ca-result-table" data-testid="table-result-students">
+          <colgroup><col style="width: 24%" />@for (key of columns(); track key) {<col [style.width.%]="markWidth()" />}<col style="width: 9%" /><col style="width: 8%" /><col style="width: 9%" /><col style="width: 5%" /></colgroup>
+          <thead>
+            <tr>
+              <th>Student</th>
+              @for (key of columns(); track key) { <th [attr.data-testid]="'column-result-' + key">{{ labels[key] }}<small>/ {{ d.limits[key] }}</small></th> }
+              <th>Total<small data-testid="text-result-total-max">/ {{ totalMax() }}</small></th><th>Grade</th><th>Result</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (student of d.students; track student.enrollmentID) {
+              <tr [attr.data-testid]="'row-result-student-' + student.enrollmentID">
+                <td><app-person-cell [name]="student.nameEn" [sub]="student.loginID" />@if (student.deprived) {<app-deprived-tag />}</td>
+                @for (key of columns(); track key) {
+                  <td class="ca-num">
+                    @if (student.marks[key] === null) { <span class="ins-muted">—</span> } @else { {{ student.marks[key] }} }
+                  </td>
+                }
+                <td class="ca-num"><strong>{{ mark(student.total) }}</strong></td>
+                <td>
+                  @if (student.letter) { <span class="grade-letter">{{ student.letter }}</span> } @else { <span class="ins-muted">—</span> }
+                </td>
+                <td>
+                  @if (student.result) { <app-status-pill [status]="student.result" /> } @else { <span class="ins-muted">—</span> }
+                </td>
+                <td>
+                  @if (d.status === 'Published') {
+                    <button class="icon-button" [attr.aria-label]="'Correct grades for ' + student.nameEn" [attr.title]="'Correct grades for ' + student.nameEn" (click)="info.set(''); correcting.set(student)" [attr.data-testid]="'button-correct-' + student.enrollmentID"><svg lucidePencil [size]="14"></svg></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @if (d.corrections.length) {
+      <section class="panel table-panel" data-testid="panel-corrections">
+        <div class="section-heading"><div><p class="eyebrow">Audit trail</p><h2>Corrections</h2></div></div>
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table ca-corrections-table" data-testid="table-corrections">
+            <thead><tr><th>Student</th><th>Component</th><th>Change</th><th>Reason</th><th>Corrected by</th><th>Date</th></tr></thead>
+            <tbody>
+              @for (item of d.corrections; track item.correctionID) {
+                <tr [attr.data-testid]="'row-correction-' + item.correctionID">
+                  <td>{{ item.studentNameEn }}</td>
+                  <td>{{ item.component }}</td>
+                  <td class="nowrap">{{ mark(item.oldMark) }} → {{ item.newMark }}</td>
+                  <td>{{ item.reason }}</td>
+                  <td>{{ item.correctedByName }}</td>
+                  <td class="nowrap">{{ time(item.correctedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</div>
+
+@if (dialog() === 'approve') {
+  <app-confirm title="Approve these results?" [body]="approveBody()" confirmLabel="Approve" (cancel)="dialog.set(null)" (confirm)="confirmAction('approve')" />
+}
+@if (dialog() === 'publish') {
+  <app-confirm title="Publish results to students?" [body]="publishBody()" confirmLabel="Publish" (cancel)="dialog.set(null)" (confirm)="confirmAction('publish')" />
+}
+@if (dialog() === 'return') {
+  <app-confirm title="Return results to the instructor?" [body]="returnBody()" confirmLabel="Return results" [danger]="true" [confirmDisabled]="!canReturn()" (cancel)="dialog.set(null)" (confirm)="confirmReturn()">
+    @if (returnError()) {
+      <p class="ca-error" role="alert" data-testid="text-return-error">{{ returnError() }}</p>
+    }
+    <textarea class="field ca-textarea" [value]="reason()" (input)="typeReason($event)" [attr.maxlength]="reasonMax" placeholder="Required. Example: Oral grades are missing for Section 2." aria-label="Reason" data-testid="input-return-reason"></textarea>
+    @if (reasonError()) {
+      <span class="field-error" data-testid="error-return-reason">{{ reasonError() }}</span>
+    }
+  </app-confirm>
+}
+@if (correcting(); as student) {
+  @if (data(); as d) {
+    <app-correction-dialog [detail]="d" [student]="student" (closed)="correcting.set(null)" (corrected)="corrected($event, student.nameEn)" (statusChanged)="conflict($event)" />
+  }
+}
+@if (notice()) {
+  <app-notice [message]="notice()" [title]="noticeTitle()" (close)="notice.set('')" />
+}

@@ -1,0 +1,129 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-attendance-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-attendance-retry">Try again</button>
+  } @else if (heading(); as h) {
+    <app-page-heading [eyebrow]="h.eyebrow" title="Attendance" description="Record attendance for lectures, sections and labs. Completed sessions are read-only; upcoming sessions open on their date.">
+      <button appPageHeadingAction type="button" class="btn-primary ins-heading-action" [disabled]="!canSave()" (click)="save()" data-testid="button-save-attendance"><svg lucideSave [size]="16"></svg>{{ saved() ? 'Attendance saved' : 'Save attendance' }}</button>
+    </app-page-heading>
+
+    @if (course(); as c) {
+      <section class="panel ins-attendance-toolbar">
+        <label class="form-label" for="attendance-course">Course
+          <select id="attendance-course" class="field" [value]="c.offeringID" (change)="courseChange($event)" data-testid="select-attendance-course">
+            @for (item of data()!.courses; track item.offeringID) {
+              <option [value]="item.offeringID" [selected]="item.offeringID === c.offeringID">{{ item.courseCode }} · {{ item.courseName }} ({{ item.level }})</option>
+            }
+          </select>
+        </label>
+        <div class="form-label">Session type
+          <div class="view-switch student-view-switch" role="tablist" aria-label="Session type">
+            @for (item of kinds(); track item) {
+              <button type="button" role="tab" [attr.aria-selected]="kind() === item" [class.active]="kind() === item" (click)="selectKind(item)" [attr.data-testid]="kindTestId(item)">{{ item }}</button>
+            }
+          </div>
+        </div>
+        @if (kind() !== 'Lecture') {
+          <label class="form-label" for="attendance-group">{{ c.groupType }} group
+            <select id="attendance-group" class="field" [value]="groupNumber()" (change)="groupChange($event)" data-testid="select-attendance-group">
+              @for (option of groupOptions(); track option.value) {
+                <option [value]="option.value" [selected]="option.value === groupNumber()">{{ option.text }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (slot(); as s) {
+          <div class="ins-slot-summary" data-testid="text-attendance-slot"><span>{{ s.name }}</span><strong>{{ s.text }}</strong></div>
+        }
+      </section>
+
+      <div class="ins-attendance-layout">
+        <aside class="panel ins-session-list" aria-label="Sessions">
+          <p class="eyebrow">Sessions</p>
+          @for (item of sessionRows(); track item.sessionID) {
+            <button type="button" class="ins-session {{ item.stateClass }}" [class.active]="item.sessionID === sessionID()" (click)="selectSession(item.sessionID)" [attr.data-testid]="'button-session-' + item.sessionNumber">
+              <span><strong>{{ item.name }}</strong><small>{{ item.label }}</small></span>
+              <span class="ins-session-state">{{ item.state }}</span>
+            </button>
+          }
+          @if (sessions()?.length === 0 && !panelError()) {
+            <app-empty-state [icon]="calendarIcon" heading="No sessions" [detail]="texts.noSessions" />
+          }
+        </aside>
+
+        <section class="panel table-panel ins-attendance-main">
+          @if (panelError()) {
+            <div class="notice notice-warn" role="alert" data-testid="text-attendance-panel-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ panelError() }}</span></div>
+            <button type="button" class="btn-secondary" (click)="retryPanel()" data-testid="button-attendance-panel-retry">Try again</button>
+          } @else if (session(); as s) {
+            <div class="section-heading">
+              <div><p class="eyebrow" data-testid="text-session-eyebrow">{{ slot()?.name }} {{ s.sessionNumber }} · {{ s.label }}</p><h2>{{ c.courseName }}</h2></div>
+              @if (roster()) {
+                @if (editable()) {
+                  <button type="button" class="btn-secondary" (click)="markAllPresent()" data-testid="button-mark-all-present"><svg lucideCheckCircle2 [size]="15"></svg>Mark all present</button>
+                } @else if (s.state === 'Upcoming') {
+                  <span class="status-pill status-warn" data-testid="text-session-lock">Opens on session date</span>
+                } @else {
+                  <span class="status-pill status-neutral" data-testid="text-session-lock"><svg lucideLockKeyhole [size]="12"></svg> Read only</span>
+                }
+              }
+            </div>
+            @if (roster()) {
+              <div class="student-attendance-summary ins-attendance-counts">
+                @for (card of cards(); track card.label) {
+                  <app-stat-card [label]="card.label" [value]="card.value" [hint]="card.hint" [tone]="card.tone" />
+                }
+              </div>
+              @if (editable() && s.state === 'Completed') {
+                <div class="notice notice-warn" data-testid="notice-completed-editable"><svg lucideAlertTriangle [size]="16"></svg><span>{{ notices.completedEditable }}</span></div>
+              }
+              @if (!canRecord() && s.state === 'Current') {
+                <div class="notice notice-warn" data-testid="notice-record-off"><svg lucideLockKeyhole [size]="16"></svg><span>{{ notices.recordOff }}</span></div>
+              }
+              @if (editable() && counts().notMarked > 0) {
+                <div class="notice notice-info" data-testid="notice-not-marked"><svg lucideClipboardCheck [size]="16"></svg><span>Mark every student before saving. {{ counts().notMarked }} still not marked.</span></div>
+              }
+              @if (saveError()) {
+                <div class="notice notice-warn" role="alert" data-testid="text-attendance-save-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ saveError() }}</span></div>
+              }
+              <div class="table-wrap instructor-table-wrap">
+                <table class="data-table instructor-table">
+                  <colgroup><col style="width: 40%" /><col style="width: 18%" /><col style="width: 42%" /></colgroup>
+                  <thead><tr><th>Student</th><th>{{ c.groupType ?? 'Group' }}</th><th>Attendance</th></tr></thead>
+                  <tbody>
+                    @for (row of rows(); track row.enrollmentID) {
+                      <tr>
+                        <td><app-person-cell [name]="row.nameEn" [sub]="row.loginID" /></td>
+                        <td class="nowrap">{{ row.group }}</td>
+                        <td>
+                          @if (editable()) {
+                            <div class="ins-mark-group" role="radiogroup" [attr.aria-label]="'Attendance for ' + row.nameEn">
+                              @for (option of markOptions; track option) {
+                                <button type="button" role="radio" [attr.aria-checked]="row.status === option" class="ins-mark mark-{{ option.toLowerCase() }}" [class.selected]="row.status === option" (click)="mark(row.enrollmentID, option)" [attr.data-testid]="markTestId(option, row.loginID)">{{ option }}</button>
+                              }
+                            </div>
+                          } @else if (row.status) {
+                            <span class="status-pill {{ row.pill }}" [attr.data-testid]="'text-status-' + row.loginID">{{ row.status }}</span>
+                          } @else {
+                            <span class="ins-muted" [attr.data-testid]="'text-status-' + row.loginID">Not recorded</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (rows().length === 0) {
+                <app-empty-state [icon]="usersIcon" heading="No students" [detail]="texts.noStudents" />
+              }
+            }
+          }
+        </section>
+      </div>
+    } @else {
+      <section class="panel">
+        <app-empty-state [icon]="bookIcon" heading="No courses" [detail]="texts.noCourses" />
+      </section>
+    }
+  }
+</div>

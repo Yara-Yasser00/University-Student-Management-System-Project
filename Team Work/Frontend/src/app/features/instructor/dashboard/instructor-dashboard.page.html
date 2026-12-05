@@ -1,0 +1,69 @@
+<div class="portal-content">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-instructor-dashboard-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-instructor-dashboard-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-hero-banner [photo]="v.photo" [logo]="v.logo" [logoAlt]="v.logoAlt" [kicker]="v.kicker" [title]="v.title" [subtitle]="v.subtitle" testId="instructor-hero">
+      <button class="hu-next" (click)="openAttendance()" data-testid="button-instructor-quick-add">
+        <span class="hu-live" aria-hidden="true"></span>
+        <div><small>{{ v.hero.label }}</small><strong>{{ v.hero.title }}</strong><span>{{ v.hero.detail }}</span></div>
+      </button>
+    </app-hero-banner>
+
+    <div class="metrics-grid stat-grid">
+      @for (metric of v.metrics; track metric.label) {
+        <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+      }
+    </div>
+
+    <div class="dashboard-grid instructor-dashboard-grid">
+      <section class="panel today-panel" data-testid="panel-instructor-today">
+        <div class="section-heading"><div><p class="eyebrow">Teaching today</p><h2>{{ v.todayTitle }}</h2></div><span class="status-pill status-active">{{ v.todayPill }}</span></div>
+        @if (!v.today.length) {
+          <app-empty-state [icon]="icons.calendar" heading="No lectures today" />
+        } @else {
+          <div class="today-list">
+            @for (item of v.today; track item.courseCode + item.startTime) {
+              <div class="today-class" [class.current]="item.isNow">
+                <div class="time-block"><strong>{{ item.start }}</strong><span>{{ item.end }}</span></div>
+                <div class="class-line"></div>
+                <div class="class-copy"><strong>{{ item.courseName }}</strong><span>{{ item.copy }}</span></div>
+                @if (item.isNow) {
+                  <span class="now-pill">Now</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+      <section class="panel progress-panel" data-testid="panel-instructor-pulse">
+        <div class="section-heading"><div><p class="eyebrow">Advising pulse</p><h2>Students needing a look</h2></div><svg lucideUsers [size]="20" class="muted-icon"></svg></div>
+        <div class="instructor-pulse">
+          @for (row of v.pulse; track row.label) {
+            <div class="pulse-row {{ row.className }}"><strong>{{ row.count }}</strong><span>{{ row.label }}</span></div>
+          }
+        </div>
+        <button class="btn-secondary full-width instructor-inline-button" (click)="openAdvising()" data-testid="button-view-advisees"><span>Open advising list</span><svg lucideArrowRight [size]="15"></svg></button>
+      </section>
+    </div>
+
+    <section class="panel table-panel" data-testid="panel-instructor-exams">
+      <div class="section-heading"><div><p class="eyebrow">{{ v.examEyebrow }}</p><h2>Upcoming exams</h2></div><svg lucideCalendarClock [size]="20" class="muted-icon"></svg></div>
+      @if (!v.exams.length) {
+        <app-empty-state [icon]="icons.exams" heading="No upcoming exams" />
+      } @else {
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table">
+            <colgroup><col style="width: 20%" /><col style="width: 34%" /><col style="width: 16%" /><col style="width: 16%" /><col style="width: 14%" /></colgroup>
+            <thead><tr><th>Date</th><th>Course</th><th>Level</th><th>Time</th><th>Room</th></tr></thead>
+            <tbody>
+              @for (exam of v.exams; track exam.courseCode + exam.examDate) {
+                <tr><td class="nowrap">{{ exam.date }}</td><td><span class="ins-code">{{ exam.courseCode }}</span> {{ exam.courseName }}</td><td>{{ exam.level }}</td><td class="nowrap">{{ exam.time }}</td><td>{{ exam.roomCode }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

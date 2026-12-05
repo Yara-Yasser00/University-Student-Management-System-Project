@@ -1,0 +1,81 @@
+<app-modal [title]="editing() ? 'Edit student' : 'Add student'" [eyebrow]="record()?.loginID ?? 'New student record'" [wide]="true" testId="modal-student" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-student-form-error">{{ error() }}</p>
+  }
+  <h3 class="ca-form-title">Personal Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="English Name">
+      <input class="field" [value]="form().nameEn" (input)="set('nameEn', $any($event.target).value)" data-testid="input-student-name-en" />
+      @if (fieldErrors()['nameEn']; as message) { <span class="field-error" data-testid="error-nameEn">{{ message }}</span> }
+    </app-field>
+    <app-field label="Arabic Name">
+      <input class="field" dir="rtl" [value]="form().nameAr" (input)="set('nameAr', $any($event.target).value)" data-testid="input-student-name-ar" />
+      @if (fieldErrors()['nameAr']; as message) { <span class="field-error" data-testid="error-nameAr">{{ message }}</span> }
+    </app-field>
+    <app-field label="National ID">
+      @if (record(); as r) {
+        <div class="field uni-locked-field" data-testid="text-student-national-id"><svg lucideLockKeyhole [size]="13"></svg>{{ r.nationalIDMasked }}</div>
+      } @else {
+        <input class="field" inputmode="numeric" maxlength="14" [value]="form().nationalID" (input)="set('nationalID', $any($event.target).value)" data-testid="input-student-national-id" />
+      }
+      @if (fieldErrors()['nationalID']; as message) { <span class="field-error" data-testid="error-nationalID">{{ message }}</span> }
+    </app-field>
+  </div>
+  <h3 class="ca-form-title">Contact Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="University email">
+      <div class="field uni-locked-field" data-testid="text-student-email-generated"><svg lucideLockKeyhole [size]="13"></svg>Generated automatically from the name</div>
+    </app-field>
+    <app-field label="Mobile">
+      <input class="field" [value]="form().mobile" (input)="set('mobile', $any($event.target).value)" data-testid="input-student-mobile" />
+      @if (fieldErrors()['mobile']; as message) { <span class="field-error" data-testid="error-mobile">{{ message }}</span> }
+    </app-field>
+  </div>
+  <h3 class="ca-form-title">Academic Information</h3>
+  <div class="ca-form-grid">
+    <app-field label="Department">
+      <select class="field" [class.field-invalid]="departmentMissing()" [value]="form().departmentID" [disabled]="departmentLocked()" (change)="setDepartment($any($event.target).value)" data-testid="select-student-department">
+        <option value="" [selected]="!form().departmentID">{{ departmentLocked() ? generalDivision : 'Choose a department' }}</option>
+        @if (!departmentLocked()) {
+          @for (dept of departmentOptions(); track dept.departmentID) {
+            <option [value]="'' + dept.departmentID" [selected]="form().departmentID === '' + dept.departmentID">{{ dept.name }}</option>
+          }
+        }
+      </select>
+      @if (departmentLocked()) { <small class="ca-field-hint" data-testid="text-student-general-division-hint">{{ generalDivisionHint }}</small> }
+      @if (fieldErrors()['departmentID']; as message) { <span class="field-error" data-testid="error-departmentID">{{ message }}</span> }
+    </app-field>
+    <app-field label="Level">
+      <select class="field" [value]="form().level" (change)="setLevel($any($event.target).value)" data-testid="select-student-level">
+        @for (level of levels; track level) {
+          <option [value]="level" [selected]="form().level === level">{{ level }}</option>
+        }
+      </select>
+      @if (fieldErrors()['level']; as message) { <span class="field-error" data-testid="error-level">{{ message }}</span> }
+    </app-field>
+    <app-field label="Academic Advisor">
+      <select class="field" [value]="form().advisorStaffID" (change)="set('advisorStaffID', $any($event.target).value)" data-testid="select-student-advisor">
+        @if (!form().advisorStaffID) {
+          <option value="" selected>—</option>
+        }
+        @for (item of advisors(); track item.staffID) {
+          <option [value]="'' + item.staffID" [selected]="form().advisorStaffID === '' + item.staffID">{{ item.nameEn }}</option>
+        }
+      </select>
+      @if (fieldErrors()['advisorStaffID']; as message) { <span class="field-error" data-testid="error-advisorStaffID">{{ message }}</span> }
+    </app-field>
+  </div>
+  <h3 class="ca-form-title">Guardian and school</h3>
+  <div class="ca-form-grid">
+    @for (item of guardianFields; track item.key) {
+      <app-field [label]="item.label">
+        <input class="field" [type]="item.type" [attr.step]="item.key === 'previousScore' ? '0.1' : null" [attr.inputmode]="item.type === 'number' ? 'decimal' : null" [value]="form()[item.key]" (input)="set(item.key, $any($event.target).value)" [attr.data-testid]="'input-student-' + item.key" />
+        @if (fieldErrors()[item.key]; as message) { <span class="field-error" [attr.data-testid]="'error-' + item.key">{{ message }}</span> }
+      </app-field>
+    }
+  </div>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-student"><svg lucideSave [size]="15"></svg>Save student</button>
+  </ng-container>
+</app-modal>

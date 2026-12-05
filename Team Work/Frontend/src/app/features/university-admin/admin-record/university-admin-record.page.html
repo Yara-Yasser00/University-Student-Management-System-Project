@@ -1,0 +1,55 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-admin-not-found">
+      <h3>College Admin not found</h3>
+      <button class="btn-secondary" (click)="open('/admin/system/college-admins')" data-testid="button-back-admins">Back to College admins</button>
+    </section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-admin-record-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-admin-record-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" [title]="v.title" [description]="v.description">
+      <button appPageHeadingAction class="btn-secondary" (click)="open('/admin/system/college-admins')" data-testid="button-back-admin-list"><svg lucideArrowLeft [size]="15"></svg>College admins</button>
+    </app-page-heading>
+    <app-info-strip [fields]="v.strip" />
+    <div class="ca-grid-2">
+      <section class="panel table-panel" data-testid="panel-assigned-college">
+        <div class="section-heading">
+          <div><p class="eyebrow">Scope</p><h2>Assigned college</h2></div>
+          <button class="btn-secondary" (click)="open('/admin/system/colleges/' + v.college.collegeCode)" data-testid="button-open-college">Open college <svg lucideArrowRight [size]="14"></svg></button>
+        </div>
+        <div class="uni-scope">
+          <span class="uni-college-mark">{{ v.college.collegeCode }}</span>
+          <div><strong>{{ v.college.nameEn }}</strong><small data-testid="text-admin-dean">{{ v.college.dean }}</small></div>
+          <div class="uni-card-stats">
+            <div><strong>{{ v.college.studentsText }}</strong><span>Students</span></div>
+            <div><strong>{{ v.college.instructorsText }}</strong><span>Instructors</span></div>
+            <div><strong>{{ v.college.departments }}</strong><span>Departments</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel table-panel" data-testid="panel-admin-permissions">
+        <div class="section-heading">
+          <div><p class="eyebrow">Access</p><h2>Permissions</h2></div>
+          <button class="btn-secondary" (click)="open('/admin/system/permissions')" data-testid="button-manage-permissions"><svg lucideShieldCheck [size]="15"></svg>Manage</button>
+        </div>
+        <div class="uni-perm-summary">
+          <app-ring [value]="v.ring" label="enabled" />
+          <div><strong data-testid="text-permissions-summary">{{ v.permissionsText }}</strong><small>Permissions apply to every College Admin in the university.</small></div>
+        </div>
+      </section>
+    </div>
+    <section class="panel table-panel" data-testid="panel-recent-activity">
+      <div class="section-heading"><div><p class="eyebrow">Audit</p><h2>Recent activity</h2></div><svg lucideHistory [size]="19" class="muted-icon"></svg></div>
+      @if (v.activity.length) {
+        <div class="uni-activity">
+          @for (item of v.activity; track $index) {
+            <div [attr.data-testid]="'row-activity-' + $index"><span>{{ item.when }}</span><strong>{{ item.text }}</strong></div>
+          }
+        </div>
+      } @else {
+        <p class="ins-muted" data-testid="text-activity-empty">No recent activity.</p>
+      }
+    </section>
+  }
+</div>

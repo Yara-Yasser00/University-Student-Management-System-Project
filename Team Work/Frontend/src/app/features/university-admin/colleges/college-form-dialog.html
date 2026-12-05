@@ -1,0 +1,52 @@
+<app-modal [title]="editing() ? 'Edit college' : 'Add college'" eyebrow="Colleges" testId="dialog-college-form" (close)="closed.emit()">
+  @if (error()) {
+    <p class="ca-error" role="alert" data-testid="text-college-form-error">{{ error() }}</p>
+  }
+  <div class="ca-form-grid">
+    <app-field label="College name" [wide]="true">
+      <input class="field" [value]="form().nameEn" (input)="set('nameEn', $any($event.target).value)" placeholder="Faculty of ..." data-testid="input-college-name-en" />
+      @if (fieldErrors()['nameEn']; as message) { <span class="field-error" data-testid="error-nameEn">{{ message }}</span> }
+    </app-field>
+    <app-field label="Arabic name" [wide]="true">
+      <input class="field" dir="rtl" [value]="form().nameAr" (input)="set('nameAr', $any($event.target).value)" data-testid="input-college-name-ar" />
+      @if (fieldErrors()['nameAr']; as message) { <span class="field-error" data-testid="error-nameAr">{{ message }}</span> }
+    </app-field>
+    <app-field label="Code">
+      @if (editing()) {
+        <div class="field uni-locked-field" data-testid="text-college-code-locked"><svg lucideLockKeyhole [size]="13"></svg>{{ form().collegeCode }}</div>
+      } @else {
+        <input class="field" [value]="form().collegeCode" (input)="set('collegeCode', $any($event.target).value)" placeholder="e.g. MED" data-testid="input-college-code" />
+      }
+      @if (fieldErrors()['collegeCode']; as message) { <span class="field-error" data-testid="error-collegeCode">{{ message }}</span> }
+    </app-field>
+    <app-field label="Established">
+      <input class="field" inputmode="numeric" [value]="form().establishedYear" (input)="set('establishedYear', $any($event.target).value)" data-testid="input-college-established" />
+      @if (fieldErrors()['establishedYear']; as message) { <span class="field-error" data-testid="error-establishedYear">{{ message }}</span> }
+    </app-field>
+    @if (editing()) {
+      <app-field label="Dean" [wide]="true">
+        <select class="field" [value]="form().deanStaffID" (change)="set('deanStaffID', $any($event.target).value)" data-testid="select-college-dean">
+          <option value="" [selected]="form().deanStaffID === ''">No dean</option>
+          @for (item of instructors(); track item.staffID) {
+            <option [value]="'' + item.staffID" [selected]="form().deanStaffID === '' + item.staffID">{{ item.nameEn }}</option>
+          }
+        </select>
+        @if (fieldErrors()['deanStaffID']; as message) { <span class="field-error" data-testid="error-deanStaffID">{{ message }}</span> }
+      </app-field>
+    }
+    <app-field label="College Admin" [wide]="true">
+      <select class="field" [value]="form().adminID" (change)="set('adminID', $any($event.target).value)" data-testid="select-college-admin">
+        <option value="" [selected]="form().adminID === ''">Not assigned</option>
+        @for (item of admins(); track item.adminID) {
+          <option [value]="'' + item.adminID" [selected]="form().adminID === '' + item.adminID">{{ item.nameEn }} · currently {{ item.collegeCode }}</option>
+        }
+      </select>
+      @if (fieldErrors()['adminID']; as message) { <span class="field-error" data-testid="error-adminID">{{ message }}</span> }
+    </app-field>
+  </div>
+  <p class="ins-muted uni-form-note">Each college has one active College Admin. Choosing an admin who manages another college moves them to this college.</p>
+  <ng-container appModalFooter>
+    <button class="btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button class="btn-primary" (click)="save()" [disabled]="saving()" data-testid="button-save-college"><svg lucideSave [size]="15"></svg>Save college</button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,69 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  <app-page-heading [eyebrow]="eyebrow()" title="College Admins" description="Create and manage the College Admin accounts. Each college has one active College Admin.">
+    <button appPageHeadingAction class="btn-primary" (click)="form.set('add')" data-testid="button-add-admin"><svg lucidePlus [size]="16"></svg>Add College Admin</button>
+  </app-page-heading>
+  <section class="panel table-panel">
+    <div class="directory-toolbar">
+      <div class="search-field wide"><svg lucideSearch [size]="16"></svg><input [value]="search()" (input)="onSearch($event)" placeholder="Search name, ID or email" aria-label="Search name, ID or email" data-testid="input-admin-search" /></div>
+      <select class="field compact-field" [value]="college()" (change)="onCollege($event)" aria-label="College" data-testid="select-admin-college-filter">
+        <option value="">All colleges</option>
+        @for (item of colleges(); track item.collegeCode) {
+          <option [value]="item.collegeCode">{{ item.nameEn }}</option>
+        }
+      </select>
+      <select class="field compact-field" [value]="status()" (change)="onStatus($event)" aria-label="Status" data-testid="select-admin-status-filter">
+        <option value="">All statuses</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+      <span class="result-count" data-testid="text-admin-count">{{ totalCount() }} admins</span>
+    </div>
+    @if (error()) {
+      <div class="notice notice-warn" role="alert" data-testid="text-admins-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+      <button type="button" class="btn-secondary" (click)="load()" data-testid="button-admins-retry">Try again</button>
+    } @else if (items()) {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>College Admin</th><th>College</th><th>Email</th><th>Mobile</th><th>Last sign-in</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (row of rows(); track row.adminID) {
+              <tr [attr.data-testid]="'row-admin-' + row.loginID">
+                <td><app-person-cell [name]="row.nameEn" [sub]="row.loginID" /></td>
+                <td>{{ row.collegeNameEn }}</td>
+                <td>{{ row.email }}</td>
+                <td class="nowrap">{{ row.mobile }}</td>
+                <td class="nowrap" [attr.data-testid]="'text-last-sign-in-' + row.loginID">{{ row.lastSignIn }}</td>
+                <td><app-status-pill [status]="row.status" /></td>
+                <td>
+                  <div class="ca-actions">
+                    <button class="icon-button" [attr.aria-label]="'View ' + row.nameEn" [attr.title]="'View ' + row.nameEn" (click)="view(row)" [attr.data-testid]="'button-view-admin-' + row.loginID"><svg lucideEye [size]="15"></svg></button>
+                    @if (!row.sample) {
+                      <button class="icon-button" [attr.aria-label]="'Edit ' + row.nameEn" [attr.title]="'Edit ' + row.nameEn" (click)="edit(row)" [attr.data-testid]="'button-edit-admin-' + row.loginID"><svg lucidePencil [size]="15"></svg></button>
+                      <button class="icon-button" [attr.aria-label]="(row.status === 'Active' ? 'Deactivate ' : 'Activate ') + row.nameEn" [attr.title]="(row.status === 'Active' ? 'Deactivate ' : 'Activate ') + row.nameEn" (click)="confirming.set(row)" [attr.data-testid]="'button-toggle-admin-' + row.loginID"><svg lucidePower [size]="15"></svg></button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!rows().length) {
+        <app-empty-state [icon]="searchIcon" heading="No admins match these filters" />
+      }
+    }
+  </section>
+</div>
+
+@if (form()) {
+  <app-admin-form-dialog [record]="editRecord()" (closed)="form.set(null)" (updated)="onUpdated()" (created)="onCreated($event)" />
+}
+@if (created(); as answer) {
+  <app-account-created-dialog [name]="answer.nameEn" [loginID]="answer.loginID" [email]="answer.email" [password]="answer.temporaryPassword" role="College Admin" (done)="doneCreated()" />
+}
+@if (confirmText(); as c) {
+  <app-confirm [title]="c.title" [body]="c.body" [confirmLabel]="c.label" [danger]="c.danger" (cancel)="confirming.set(null)" (confirm)="confirmToggle()" />
+}
+@if (notice()) {
+  <app-notice [message]="notice()" (close)="notice.set('')" />
+}

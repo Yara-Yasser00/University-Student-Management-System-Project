@@ -1,0 +1,97 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-university-statistics-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-university-statistics-retry">Try again</button>
+  } @else if (empty()) {
+    <app-page-heading eyebrow="Hurghada University" title="University Statistics" [description]="description" />
+    <section class="panel" data-testid="panel-university-statistics-empty">
+      <app-empty-state [icon]="emptyIcon" [heading]="noResults" detail="" />
+    </section>
+  } @else if (data(); as d) {
+    <app-page-heading eyebrow="Hurghada University" title="University Statistics" [description]="description">
+      <select appPageHeadingAction class="field compact-field" [disabled]="loading()" (change)="selectTerm($event)" aria-label="Term" data-testid="select-stat-term">
+        @for (term of termOptions(); track term.termID) {
+          <option [value]="'' + term.termID" [selected]="term.termID === d.term.termID">{{ termText(term) }}</option>
+        }
+      </select>
+    </app-page-heading>
+    @if (view(); as v) {
+      <div class="metrics-grid stat-grid college-metrics" data-testid="grid-university-statistics-metrics">
+        @for (metric of v.metrics; track metric.label) {
+          <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+        }
+      </div>
+
+      <section class="panel table-panel" data-testid="panel-college-outcomes">
+        <div class="section-heading"><div><p class="eyebrow">College outcomes</p><h2>Success rate by college</h2></div></div>
+        <div class="ca-stat-grid">
+          @for (row of d.byCollege; track row.collegeCode) {
+            <div class="ca-stat-card" [attr.data-testid]="'card-college-outcome-' + row.collegeCode">
+              @if (row.assessed > 0) {
+                <app-ring [value]="row.successRate" label="passed" />
+                <div><strong>{{ row.collegeNameEn }}</strong><small>{{ formatCount(row.passed) }} passed · {{ formatCount(row.failed) }} failed</small><small>{{ formatCount(row.assessed) }} course results assessed</small></div>
+              } @else {
+                <span class="attendance-ring" style="background: hsl(var(--secondary))"><span><strong>—</strong><small>passed</small></span></span>
+                <div><strong>{{ row.collegeNameEn }}</strong><small [attr.data-testid]="'text-no-results-' + row.collegeCode">{{ noCollegeResults }}</small></div>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="ca-grid-2">
+        <section class="panel table-panel" data-testid="panel-students-by-level">
+          <div class="section-heading"><div><p class="eyebrow">Enrollment</p><h2>Students by level · all colleges</h2></div></div>
+          <app-bars [rows]="v.levels" [max]="v.levelMax" />
+        </section>
+        <section class="panel table-panel" data-testid="panel-students-by-college">
+          <div class="section-heading"><div><p class="eyebrow">Enrollment</p><h2>Students by college</h2></div></div>
+          <app-bars [rows]="v.colleges" [max]="v.collegeMax" />
+        </section>
+      </div>
+
+      <section class="panel table-panel" data-testid="panel-college-comparison">
+        <div class="section-heading"><div><p class="eyebrow">Comparison</p><h2>Colleges side by side</h2></div></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>College</th><th>Students</th><th>Assessed</th><th>Passed</th><th>Failed</th><th>Success rate</th></tr></thead>
+            <tbody>
+              @for (row of d.byCollege; track row.collegeCode) {
+                <tr [attr.data-testid]="'row-comparison-' + row.collegeCode">
+                  <td><app-person-cell [name]="row.collegeNameEn" [sub]="row.collegeCode" /></td>
+                  <td>{{ formatCount(row.students) }}</td>
+                  <td>{{ formatCount(row.assessed) }}</td>
+                  <td>{{ formatCount(row.passed) }}</td>
+                  <td>{{ formatCount(row.failed) }}</td>
+                  <td><div class="ca-fail-cell uni-rate-cell"><div class="ca-bar-track"><i [style.width.%]="row.successRate"></i></div><strong>{{ row.successRate }}%</strong></div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel table-panel" data-testid="panel-failure-courses">
+        <div class="section-heading"><div><p class="eyebrow">Watch list</p><h2>Courses with the highest failure rate</h2></div></div>
+        @if (v.failures.length) {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Course</th><th>College</th><th>Failure rate</th></tr></thead>
+              <tbody>
+                @for (row of v.failures; track row.collegeCode + row.courseCode) {
+                  <tr [attr.data-testid]="'row-failure-' + row.courseCode.replaceAll(' ', '-')">
+                    <td><span class="ins-code">{{ row.courseCode }}</span> {{ row.courseName }}</td>
+                    <td>{{ row.collegeNameEn }}</td>
+                    <td><div class="ca-fail-cell"><div class="ca-bar-track"><i [style.width.%]="row.failureRate"></i></div><strong>{{ row.failureRate }}%</strong></div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="ins-muted" data-testid="text-no-failures">{{ noFailures }}</p>
+        }
+      </section>
+    }
+  }
+</div>

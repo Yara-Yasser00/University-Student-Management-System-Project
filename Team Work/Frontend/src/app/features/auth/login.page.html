@@ -1,0 +1,36 @@
+<main class="hu-login">
+  <div class="hu-login-photo" aria-hidden="true"></div>
+  <div class="hu-login-shade" aria-hidden="true"></div>
+  <section class="hu-login-intro">
+    <img class="hu-login-seal" src="/img/logo-hu.png" alt="Hurghada University seal" />
+    <h1>Hurghada University</h1>
+    <p class="hu-login-arabic" lang="ar">جامعة الغردقة</p>
+    <p class="hu-login-lead">Registration, attendance, grades and college administration for every student and staff member, in one portal on the Red Sea coast.</p>
+    <div class="hu-college-strip" aria-label="Colleges">
+      @for (college of collegeLogos; track college[0]) {
+        <span><img [src]="'/img/logo-' + college[0] + '.png'" alt="" />{{ college[1] }}</span>
+      }
+    </div>
+  </section>
+  <form class="hu-login-card" aria-label="Sign in" (submit)="submit($event)">
+    <h2>Sign in</h2>
+    <p class="login-muted">Choose how you use the portal, then enter your University ID.</p>
+    <div class="role-picker hu-kind-picker" role="radiogroup" aria-label="Account type">
+      @for (item of kinds; track item.key) {
+        <button type="button" role="radio" [attr.aria-checked]="kind() === item.key" class="role-choice" [class.selected]="kind() === item.key" (click)="choose(item.key)" [attr.data-testid]="'button-role-' + item.key">
+          <span class="role-icon"><svg [lucideIcon]="item.icon" [size]="16"></svg></span><span><strong>{{ item.label }}</strong><small>{{ item.hint }}</small></span>@if (kind() === item.key) {<svg lucideCheck [size]="14" class="role-check"></svg>}
+        </button>
+      }
+    </div>
+    <label class="login-label">University ID<input class="field" [value]="userId()" (input)="onUserIdInput($any($event.target).value)" autocomplete="username" spellcheck="false" data-testid="input-university-id" /></label>
+    <label class="login-label">Password<div class="password-field"><input class="field" [type]="passwordVisible() ? 'text' : 'password'" [value]="password()" (input)="onPasswordInput($any($event.target).value)" autocomplete="current-password" data-testid="input-password" /><button type="button" (click)="passwordVisible.set(!passwordVisible())" data-testid="button-toggle-password">{{ passwordVisible() ? 'Hide' : 'Show' }}</button></div></label>
+    @if (error()) {
+      <div class="notice notice-warn hu-login-error" role="alert"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    }
+    <button class="btn-primary login-submit" type="submit" [disabled]="pending()" data-testid="button-demo-sign-in"><svg [lucideIcon]="selected().icon" [size]="18"></svg><span>Sign in as {{ selected().label }}</span><svg lucideArrowRight [size]="17" class="login-submit-arrow"></svg></button>
+  </form>
+  <div class="hu-waves" aria-hidden="true">
+    <svg class="w1" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 60 C180 20 360 100 540 60 S900 20 1080 60 S1260 100 1440 60 V120 H0Z" fill="#2bb0c4" /><path transform="translate(1440 0)" d="M0 60 C180 20 360 100 540 60 S900 20 1080 60 S1260 100 1440 60 V120 H0Z" fill="#2bb0c4" /></svg>
+    <svg class="w2" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 80 C240 50 480 110 720 80 S1200 50 1440 80 V120 H0Z" fill="#1b6f99" /><path transform="translate(1440 0)" d="M0 80 C240 50 480 110 720 80 S1200 50 1440 80 V120 H0Z" fill="#1b6f99" /></svg>
+  </div>
+</main>

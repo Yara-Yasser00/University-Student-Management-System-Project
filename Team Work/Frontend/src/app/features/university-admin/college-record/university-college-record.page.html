@@ -1,0 +1,86 @@
+<div class="portal-content uni-record" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-college-not-found">
+      <h3>College not found</h3>
+      <button class="btn-secondary" (click)="open('/admin/system/colleges')" data-testid="button-back-colleges">Back to colleges</button>
+    </section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-college-record-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-college-record-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-hero-banner [photo]="v.photo" [logo]="v.logo" [logoAlt]="v.title" [compact]="true" [kicker]="v.kicker" [title]="v.title"
+      subtitle="Read-only overview. Day-to-day management is done by the College Admin." testId="college-record-hero">
+      <button class="hu-next" (click)="open('/admin/system/dashboard')" data-testid="button-back-dashboard">
+        <svg lucideArrowLeft [size]="18"></svg>
+        <div><small>Back to</small><strong>Dashboard</strong></div>
+      </button>
+    </app-hero-banner>
+    <app-info-strip [fields]="v.strip" />
+    @if (v.noAdmin) {
+      <div class="notice notice-warn" data-testid="notice-no-admin">
+        <svg lucideAlertTriangle [size]="16"></svg><span>This college has no active College Admin. Assign one from the College admins page.</span>
+        <button class="btn-secondary" (click)="open('/admin/system/college-admins')" data-testid="button-open-admins">Open College admins</button>
+      </div>
+    }
+    <div class="metrics-grid stat-grid college-metrics">
+      @for (metric of v.metrics; track metric.label) {
+        <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+      }
+    </div>
+    <div class="uni-record-grid">
+      <div class="uni-stack">
+        <section class="panel table-panel" data-testid="panel-students-by-department">
+          <div class="section-heading"><div><p class="eyebrow">Departments</p><h2>Students by department</h2></div></div>
+          <div class="uni-dept-list">
+            @for (row of v.departments; track row.key) {
+              <div class="uni-dept-block" [attr.data-testid]="'row-department-' + row.key">
+                <div class="uni-dept-row">
+                  <div class="uni-dept-name"><strong>{{ row.name }}</strong>@if (row.note) {<small>{{ row.note }}</small>}</div>
+                  <div class="ca-bar-track"><i [style.width.%]="row.width"></i></div>
+                  <span class="uni-dept-count">{{ row.countText }}</span>
+                </div>
+              </div>
+            }
+          </div>
+          <p class="ca-bars-note" data-testid="text-division-total">{{ v.totalLine }}</p>
+        </section>
+        <section class="panel table-panel" data-testid="panel-term-status">
+          <div class="section-heading"><div><p class="eyebrow">{{ termLabel() }}</p><h2>Term status</h2></div></div>
+          <div class="uni-term-list">
+            @for (row of v.termRows; track row.label) {
+              <div class="uni-term-row" [attr.data-testid]="'term-' + row.label.toLowerCase().replaceAll(' ', '-')"><strong>{{ row.label }}</strong><app-status-pill [status]="row.status" /><span>{{ row.detail }}</span></div>
+            }
+          </div>
+        </section>
+      </div>
+      <div class="uni-stack">
+        <section class="panel table-panel uni-level-panel" data-testid="panel-students-by-level">
+          <div class="section-heading"><div><p class="eyebrow">Enrollment</p><h2>Students by level</h2></div><svg lucideLayers [size]="20" class="muted-icon"></svg></div>
+          <div class="ca-level-columns">
+            @for (row of v.levels; track row.level) {
+              <div class="ca-level-col" [attr.data-testid]="'level-' + row.level.toLowerCase()">
+                <div class="ca-level-bar"><i [style.height.%]="row.height"></i></div>
+                <strong>{{ row.countText }}</strong><span>{{ row.level }}</span>
+              </div>
+            }
+          </div>
+        </section>
+        <section class="panel table-panel ca-success-panel" data-testid="panel-success-rate">
+          <div class="section-heading"><div><p class="eyebrow">Last published term</p><h2>Success rate</h2></div></div>
+          <div class="ca-success">
+            @if (v.success; as s) {
+              <app-ring [value]="s.percent" label="passed" />
+              <div class="ca-success-copy">
+                <div>Course results assessed<strong data-testid="text-success-assessed">{{ s.assessedText }}</strong></div>
+                <div>Passed<strong data-testid="text-success-passed">{{ s.passedText }}</strong></div>
+              </div>
+            } @else {
+              <span class="attendance-ring" style="background: hsl(var(--secondary))"><span><strong>—</strong><small>passed</small></span></span>
+              <div class="ca-success-copy"><small data-testid="text-success-empty">No published results yet</small></div>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>

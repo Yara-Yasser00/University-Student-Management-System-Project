@@ -1,0 +1,76 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-university-dashboard-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-university-dashboard-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-hero-banner photo="/img/campus.jpg" logo="/img/logo-hu.png" logoAlt="Hurghada University" [kicker]="v.kicker" title="Hurghada University"
+      subtitle="Five colleges on the Red Sea coast. Open a college to see its departments, students and term status." testId="university-hero">
+      <div class="hu-next hu-next-static">
+        <span class="hu-live" aria-hidden="true"></span>
+        <div><small>Signed in as</small><strong data-testid="text-signed-in-name">{{ v.adminName }}</strong><span>University System Administrator</span></div>
+      </div>
+    </app-hero-banner>
+
+    <div class="metrics-grid stat-grid college-metrics">
+      @for (metric of v.metrics; track metric.label) {
+        <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+      }
+    </div>
+
+    <div class="section-heading uni-section-title"><div><p class="eyebrow">Colleges</p><h2>Choose a college</h2></div></div>
+    <div class="uni-college-grid">
+      @for (card of v.cards; track card.collegeCode) {
+        <button class="panel uni-college-card" (click)="openCollege(card.collegeCode)" [attr.data-testid]="'card-college-' + card.collegeCode">
+          <div class="uni-card-photo" [style.background-image]="card.photoUrl">
+            <app-status-pill [status]="card.status" />
+            <img class="uni-card-logo" [src]="card.logo" alt="" />
+          </div>
+          <h3>{{ card.nameEn }}</h3>
+          <p class="uni-card-sub" [attr.data-testid]="'text-card-admin-' + card.collegeCode">
+            @if (card.adminName) {
+              Admin: {{ card.adminName }}
+            } @else {
+              <span class="uni-missing">No active College Admin</span>
+            }
+          </p>
+          <div class="uni-card-stats">
+            <div><strong>{{ card.studentsText }}</strong><span>Students</span></div>
+            <div><strong>{{ card.instructorsText }}</strong><span>Instructors</span></div>
+            <div><strong>{{ card.departmentsText }}</strong><span>Departments</span></div>
+          </div>
+          <div class="uni-card-rate" [attr.data-testid]="'rate-' + card.collegeCode">
+            <span>Success rate</span>
+            @if (card.successRate != null) {
+              <div class="ca-bar-track"><i [style.width.%]="card.successRate"></i></div>
+              <strong>{{ card.successRate }}%</strong>
+            } @else {
+              <strong data-testid="text-rate-empty">—</strong>
+            }
+          </div>
+          <div class="uni-card-foot" [attr.data-testid]="'registration-' + card.collegeCode">
+            <span>Registration</span>
+            @if (card.registrationStatus) {
+              <app-status-pill [status]="card.registrationStatus" />
+            } @else {
+              <span class="ins-muted">—</span>
+            }
+            <svg lucideArrowRight [size]="15"></svg>
+          </div>
+        </button>
+      }
+    </div>
+
+    <section class="panel table-panel" data-testid="panel-needs-attention">
+      <div class="section-heading"><div><p class="eyebrow">Needs attention</p><h2>Open work across colleges</h2></div></div>
+      @if (v.attention.length) {
+        <div class="ca-attention">
+          @for (row of v.attention; track row.key) {
+            <button class="ca-attention-row" (click)="open(row.route)" [attr.data-testid]="'button-attention-' + row.key"><strong>{{ row.count }}</strong><span>{{ row.message }}</span><svg lucideArrowRight [size]="15"></svg></button>
+          }
+        </div>
+      } @else {
+        <p class="ins-muted" data-testid="text-attention-empty">Nothing needs attention right now.</p>
+      }
+    </section>
+  }
+</div>

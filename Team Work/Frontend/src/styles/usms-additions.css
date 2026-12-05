@@ -1,0 +1,348 @@
+/* 1. Notification panel. */
+.notification-panel.panel { position: absolute; }
+.notification-panel.panel { background: rgba(255, 255, 255, .94); }
+.portal-header { position: relative; z-index: 30; }
+@media (max-width: 680px) {
+  .notification-panel.panel { position: fixed; top: 76px; left: 15px; right: 15px; width: auto; }
+}
+
+/* 2. Mobile navigation drawer (phone width, where the sidebar is hidden). */
+@media (max-width: 680px) {
+  .mobile-header-left { display: flex; align-items: center; gap: 12px; }
+  .mobile-menu-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: .5rem; color: hsl(var(--foreground)); }
+  .mobile-menu-btn:hover { background: hsl(var(--secondary)); }
+  .header-separator { width: 1px; height: 22px; background: hsl(var(--border)); }
+}
+.mobile-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(16, 35, 59, .38);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.mobile-drawer {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: min(290px, 84vw); overflow-y: auto;
+  padding: 0 10px 18px;
+  display: flex; flex-direction: column;
+  color: hsl(var(--sidebar-foreground));
+  background: linear-gradient(180deg, #13294a 0%, #10233b 55%, #0c1b2f 100%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+  animation: hu-drawer-in .28s var(--hu-ease) both;
+}
+.mobile-drawer .sidebar-brand { padding: 26px 12px 22px; }
+.mobile-drawer .nav-item { flex: none; }
+.mobile-drawer .nav-item:last-child { margin-top: auto; }
+@keyframes hu-drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+
+/* 3. Not found and error card (decision D28). */
+.missing-page { display: grid; justify-items: start; gap: 10px; padding: 32px; }
+
+/* 4. Profile pages on phones (decision D34). */
+@media (max-width: 680px) { .profile-layout { grid-template-columns: 1fr; } }
+
+/* 5. Disabled registration buttons (decision D39). */
+.student-course-action:disabled, .registration-save-row .btn-primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.student-course-action:disabled:hover, .registration-save-row .btn-primary:disabled:hover { opacity: .5; transform: none; box-shadow: none; }
+
+/* 6. Registration form on phones (decision D40). */
+@media (max-width: 680px) {
+  .print-form { padding: 20px; }
+  .form-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signature-grid { gap: 15px; }
+}
+
+/* 7. Schedule Grid View print on one A4 page (decision D50). */
+@media print {
+  .portal-content:has(.schedule-signatures) .student-day-row,
+  .portal-content:has(.schedule-signatures) .student-hour-cells { min-height: 76px; }
+  .portal-content:has(.schedule-signatures) .student-timetable-event { top: 3px; bottom: 3px; gap: 1px; }
+  .portal-content:has(.schedule-signatures) .schedule-info { margin-bottom: 12px; }
+  .schedule-signatures.signature-grid { margin-top: 24px; }
+}
+
+/* 8. Transcript print (decision D64). */
+@media print {
+  .student-transcript .transcript-info { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 8px; padding: 10px 0; }
+  .student-transcript .student-transcript-term { margin-top: 10px; break-inside: avoid; break-after: avoid; }
+  .student-transcript .student-transcript-term h3 { margin-bottom: 4px; }
+  .student-transcript .student-transcript-table td { padding: 4px 9px; }
+  .student-transcript .student-transcript-table th { padding: 4px 9px; }
+  .student-transcript .transcript-term-metrics { margin: 4px 0 6px; break-before: avoid; }
+  .student-transcript .transcript-footer { margin-top: 14px; padding-top: 10px; break-inside: avoid; break-after: avoid; }
+  .student-transcript .student-transcript-signatures { grid-template-columns: 1fr 1fr 130px; gap: 26px; margin-top: 18px; break-inside: avoid; break-before: avoid; }
+  .student-transcript .student-transcript-signatures .stamp-space { grid-column: auto; height: 64px; }
+}
+
+/* 9. Instructor Dashboard on phones (decision D74). */
+@media (max-width: 680px) {
+  .instructor-dashboard-grid { grid-template-columns: 1fr; }
+}
+
+/* 10. Advisee record and its registration form pop-up on phones (decision D83). */
+@media (max-width: 680px) {
+  .advisee-term { overflow-x: auto; }
+  .advisee-form-modal .ca-modal-foot:has(.ca-danger-outline) { flex-wrap: wrap; }
+}
+
+/* 11. Instructor Course details on phones (F3.3). */
+@media (max-width: 680px) {
+  .course-details-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 12. Gradebook toolbar on phones (F3.4). */
+@media (max-width: 680px) {
+  .gradebook-toolbar .search-field { flex-basis: 100%; }
+}
+
+/* 13. Sidebar icon rail (tablet, 681 to 900 px) and the phone bottom bar (F3.4c, measured for the four roles). */
+@media (min-width: 681px) and (max-width: 900px) {
+  .portal-sidebar .nav-item .nav-active-dot { position: absolute; top: 50%; right: 7px; margin: -2px 0 0; }
+  .portal-sidebar .scope-card { justify-content: center; }
+}
+@media (max-width: 680px) {
+  .mobile-nav button { flex: 1 1 0; min-width: 0; }
+}
+
+/* 14. Disabled heading buttons of the Attendance and Gradebook pages (F3.4b, same style as D39). */
+.ins-heading-action:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.ins-heading-action:disabled:hover { opacity: .5; transform: none; box-shadow: none; }
+
+/* 15. College Dashboard and Instructor record metric cards on phones (F5.1). */
+@media (max-width: 680px) {
+  .college-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 16. Lecture Schedule group table (F5.3). */
+.ca-group-table th:nth-child(5) { width: 120px; }
+.ca-offer-body .ca-group-wrap { overflow-x: auto; }
+@media (min-width: 761px) {
+  .ca-group-wrap .ca-group-table { min-width: 720px !important; }
+}
+.ca-schedule-tabs button { flex: none; }
+
+/* 17. Result detail tables (F5.4). */
+.ca-result-table { min-width: 900px !important; }
+.ca-corrections-table { min-width: 820px !important; }
+
+/* 18. University Admin pop-ups on phones (F4.1). */
+@media (max-width: 680px) {
+  app-admin-form-dialog .field-error,
+  app-college-form-dialog .field-error { white-space: normal; }
+}
+
+/* 19. Permissions save bar on phones (F4.2). */
+@media (max-width: 680px) {
+  .uni-savebar .action-row { flex-wrap: nowrap; flex: none; }
+}
+
+/* 20. F6.4 responsive and accessibility pass (measured in the browser, all widths unless said). */
+.field:disabled { background: hsl(var(--secondary) / .5); color: hsl(var(--muted-foreground)); cursor: not-allowed; }
+.ins-grade-table th small { color: rgb(255 255 255 / .9); }
+.search-field:focus-within { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / .12); }
+@media (max-width: 680px) {
+  .page-header > div:first-child { align-self: stretch; }
+}
+
+/* 21. Printed Schedule and Exam Schedule as documents (Yara, 4 Dec 2026). */
+@layer base {
+  @media print {
+    .student-print-sheet .student-print-head[hidden],
+    .student-print-sheet .student-document-section-title[hidden],
+    .student-print-sheet .student-print-time[hidden] { display: block !important; }
+  }
+}
+@media print {
+  .portal-shell:has(.student-print-sheet) { background: #fff !important; }
+  .student-print-sheet .student-print-head .form-info-grid { margin: 17px 0 20px; }
+  .student-print-sheet .page-header,
+  .student-print-sheet .student-info-strip,
+  .student-print-sheet .nearest-exam,
+  .student-print-sheet .student-exam-tabs,
+  .student-print-sheet .sample-note,
+  .student-print-sheet .empty-state > svg { display: none !important; }
+  .student-print-sheet .panel { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; margin-bottom: 0 !important; }
+  .student-print-sheet .panel::before,
+  .student-print-sheet .panel::after { display: none !important; }
+  .student-print-sheet .student-calendar .section-heading { margin-bottom: 8px; }
+  .student-print-sheet .schedule-signatures > span > div { border-bottom-color: hsl(var(--foreground) / .65); }
+  .student-print-time { margin-top: 14px; font-size: 10px; color: hsl(var(--muted-foreground)); }
+}
+
+/* 22. Print only, decided by Yara on 4 Dec 2026. */
+@media print {
+  .student-print-sheet .student-exam-table col:last-child,
+  .student-print-sheet .student-exam-table th:last-child,
+  .student-print-sheet .student-exam-table td:last-child { display: none !important; }
+  .student-print-sheet .schedule-signatures { display: none !important; }
+}
+
+/* 23. College Admin Student record, Mobile card only (Yara, 4 Dec 2026): the number stays on one line. */
+.student-summary-card.ca-mobile-card { container-type: inline-size; }
+.student-summary-card.ca-mobile-card strong.ca-small-value {
+  font-size: clamp(9px, 16cqi, 26px) !important;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* 24. Tables on narrow screens (Yara, 4 Dec 2026, found on the College Admin Students list at 390 px; then every table of the four roles was measured at 390 and 800 px). */
+@media screen {
+  .instructor-table.ca-results-list > colgroup > col:last-child { width: 100px !important; }
+}
+
+@media screen and (max-width: 1219px) {
+  .instructor-table:where(:has(> tbody > tr > td:last-child > :is(.ca-actions, .instructor-inline-button))) { min-width: 780px !important; }
+  .instructor-table:where(:has(> tbody > tr > td:last-child > .ca-actions)) > colgroup > col:last-child { width: 134px !important; }
+  .instructor-table:where(:has(> tbody > tr > td:last-child > .instructor-inline-button)) > colgroup > col:last-child { width: 100px !important; }
+  .instructor-table:where(:has(> tbody > tr > td:nth-last-child(2) > :is(app-status-pill, .status-pill)):has(> tbody > tr > td:last-child > :is(.ca-actions, .instructor-inline-button))) > colgroup > col:nth-last-child(2) { width: 104px !important; }
+  .instructor-table:where(:has(> tbody > tr > td:first-child > .ins-code:only-child)) { min-width: 820px !important; }
+  .instructor-table:where(:has(> tbody > tr > td:first-child > .ins-code:only-child)) > colgroup > col:first-child { width: 104px !important; }
+
+  .instructor-table.ins-advising-table > colgroup > col:nth-last-child(2) { width: 124px !important; }
+  .instructor-table.ca-exams-table { min-width: 900px !important; }
+  .instructor-table.ca-exams-table > colgroup > col:nth-child(1) { width: 130px !important; }
+  .instructor-table.ca-exams-table > colgroup > col:nth-child(2) { width: 96px !important; }
+  .instructor-table.ca-exams-table > colgroup > col:nth-child(4) { width: 92px !important; }
+  .instructor-table.ca-exams-table > colgroup > col:nth-child(7) { width: 104px !important; }
+  .instructor-table.ca-exams-table > colgroup > col:nth-child(8) { width: 64px !important; }
+  .student-portal-table.student-registration-table { min-width: 840px !important; }
+}
+
+/* 25. Registration form print (Yara, 4 Dec 2026, ST-2021-0842 with six courses). */
+.student-registration-document .student-form-closing > .student-document-section-title { margin: 10px 0; font-size: 17px; }
+@media print {
+  body:has(.student-registration-document),
+  .portal-shell:has(.student-registration-document) { background: #fff !important; }
+  .portal-shell:has(.student-registration-document) { min-height: 0; }
+  .student-registration-document.panel { padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .student-registration-document.panel::before,
+  .student-registration-document.panel::after { display: none !important; }
+  .student-registration-document .student-form-signatures { margin-top: 28px; }
+  .student-registration-document .student-form-closing > :last-child { margin-bottom: 0; }
+  .student-registration-document .student-registration-form-table th,
+  .student-registration-document .student-registration-form-table td { padding: .5rem .35rem; }
+  .student-registration-document .form-totals { flex-direction: row; align-items: center; }
+  .student-registration-document .student-form-closing { break-inside: avoid; }
+  .student-registration-document .print-note { margin-top: 14px; }
+}
+
+/* 26. Sidebar scrollbar (Yara, 4 Dec 2026, College Admin at about 1080 px high). */
+.portal-sidebar .sidebar-nav,
+.mobile-drawer { scrollbar-gutter: stable; }
+.portal-sidebar .sidebar-nav,
+.mobile-drawer { padding-right: 2px; }
+.portal-sidebar .sidebar-nav::-webkit-scrollbar,
+.mobile-drawer::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+.portal-sidebar .sidebar-nav::-webkit-scrollbar-button,
+.mobile-drawer::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.portal-sidebar .sidebar-nav::-webkit-scrollbar-track,
+.mobile-drawer::-webkit-scrollbar-track,
+.portal-sidebar .sidebar-nav::-webkit-scrollbar-corner,
+.mobile-drawer::-webkit-scrollbar-corner { background: transparent; }
+.portal-sidebar .sidebar-nav::-webkit-scrollbar-thumb,
+.mobile-drawer::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; }
+.portal-sidebar:hover .sidebar-nav::-webkit-scrollbar-thumb,
+.portal-sidebar .sidebar-nav:focus-within::-webkit-scrollbar-thumb,
+.mobile-drawer:hover::-webkit-scrollbar-thumb,
+.mobile-drawer:focus-within::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .3); }
+.portal-sidebar .sidebar-nav::-webkit-scrollbar-thumb:hover,
+.mobile-drawer::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / .45); }
+@media (hover: none) {
+  .portal-sidebar .sidebar-nav::-webkit-scrollbar-thumb,
+  .mobile-drawer::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .3); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .portal-sidebar .sidebar-nav,
+  .mobile-drawer { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .portal-sidebar:hover .sidebar-nav,
+  .portal-sidebar .sidebar-nav:focus-within,
+  .mobile-drawer:hover,
+  .mobile-drawer:focus-within { scrollbar-color: rgb(255 255 255 / .3) transparent; }
+  @media (hover: none) {
+    .portal-sidebar .sidebar-nav,
+    .mobile-drawer { scrollbar-color: rgb(255 255 255 / .3) transparent; }
+  }
+}
+
+/* 27. The Registration form document keeps its desktop layout at every screen width and scales down as a whole (Yara, 4 Dec 2026). */
+@media screen {
+  .doc-fit { height: var(--doc-fit-height, auto); }
+  .doc-fit > .student-registration-document,
+  .doc-fit > .advisee-doc {
+    box-sizing: border-box;
+    width: var(--doc-design-width);
+    max-width: none;
+    margin: 0 auto;
+    transform: scale(var(--doc-scale, 1));
+    transform-origin: top left;
+  }
+  .doc-fit > .student-registration-document { padding: 38px; }
+  .doc-fit > .advisee-doc { padding: 22px 24px; }
+
+  .doc-fit .student-document-header { grid-template-columns: 100px minmax(0, 1fr) 100px; gap: 17px; }
+  .doc-fit .student-document-header .document-title-block h2 { font-size: 19px; }
+  .doc-fit .student-document-header .document-title-block p { font-size: 10px; }
+
+  .doc-fit .student-registration-document .form-info-grid { grid-template-columns: repeat(4, 1fr); }
+  .doc-fit .student-registration-document .form-totals { flex-direction: row; align-items: normal; }
+  .doc-fit .student-registration-document .student-registration-form-table th,
+  .doc-fit .student-registration-document .student-registration-form-table td { font-size: 10px; }
+  .doc-fit .student-registration-document .student-registration-form-table th { letter-spacing: .2px; }
+  .doc-fit .student-registration-document .student-form-signatures { gap: 35px; }
+  .doc-fit .student-registration-document .student-form-signatures > span { font-size: 11px; }
+
+  .doc-fit .advisee-doc-info { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .doc-fit .advisee-doc-signatures { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .doc-fit .advisee-doc .instructor-table { min-width: 0 !important; }
+  .doc-fit .advisee-doc .instructor-table > colgroup > col:first-child { width: 16% !important; }
+}
+
+/* 28. More room for the document in the Registration form review pop-up on phones (Yara, 4 Dec 2026). */
+@media screen and (max-width: 599.98px) {
+  .student-dialog-backdrop:has(> .advisee-form-modal) { padding-inline: 8px; }
+  .advisee-form-modal > .ca-modal-body { padding-inline: 10px; }
+}
+
+/* 29. F7 grading and attendance rules (FCAI bylaw, 4 Dec 2026). */
+@media screen {
+  .grade-letter.grade-letter-failed { color: hsl(5 62% 36%); background: hsl(5 67% 90%); }
+  .student-transcript-table td.grade-letter-failed { color: hsl(5 62% 36%); font-weight: 700; }
+  .deprived-tag { white-space: normal; line-height: 1.25; justify-self: start; width: fit-content; max-width: 100%; }
+  td > .deprived-tag, .attendance-ring-copy > .deprived-tag, .attendance-course-copy > .deprived-tag { margin-top: 4px; }
+  td > .status-pill + .deprived-tag { margin-left: 0; }
+}
+
+/* 30. Mark boxes (F7b, 4 Dec 2026). */
+@media screen {
+  .grade-input { appearance: textfield; -moz-appearance: textfield; min-width: 52px; }
+  .grade-input::-webkit-inner-spin-button, .grade-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .ins-grade-table:not(.ca-result-table) { min-width: 760px !important; }
+}
+
+/* 31. F9 phone fixes (5 Dec 2026). */
+@media screen and (max-width: 900px) {
+  .hu-next { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .hu-next > div { min-width: 0; }
+  .hu-next strong, .hu-next span, .hu-next small { overflow-wrap: anywhere; }
+}
+
+/* 32. F9 smaller layout items (5 Dec 2026). */
+.ca-inactive-department { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; max-width: 100%; }
+.ca-inactive-department small { color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.35; }
+@media screen {
+  .data-table td:has(> app-status-pill + .ins-muted) { white-space: nowrap; }
+  .data-table td > app-status-pill + .ins-muted { margin-left: 6px; }
+}
+@media screen and (max-width: 760px) {
+  .student-agenda-event small { font-size: 11px; }
+  .student-transcript-table th { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; hyphens: none; padding-left: 5px; padding-right: 5px; letter-spacing: .02em; }
+  .student-transcript-table col:nth-child(3), .student-transcript-table col:nth-child(4) { width: 21% !important; }
+  .student-transcript-table col:nth-child(2) { width: 42% !important; }
+}
+
+/* 33. F9 tap targets at phone width (#25, 5 Dec 2026). */
+@media screen and (max-width: 760px) {
+  .icon-button, .student-view-switch button, .ins-mark, .btn-ghost.instructor-inline-button { position: relative; }
+  .icon-button::after, .student-view-switch button::after, .ins-mark::after, .btn-ghost.instructor-inline-button::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
+  }
+}

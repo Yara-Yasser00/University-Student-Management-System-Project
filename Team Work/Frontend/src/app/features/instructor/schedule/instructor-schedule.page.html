@@ -1,0 +1,44 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-schedule-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-schedule-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" title="Teaching Schedule" description="Your weekly lectures. Sections and labs are taught by teaching assistants.">
+      <div appPageHeadingAction class="view-switch student-view-switch" role="tablist" aria-label="Schedule view">
+        @for (item of modes; track item) {
+          <button type="button" role="tab" [attr.aria-selected]="mode() === item" [class.active]="mode() === item" (click)="mode.set(item)" [attr.data-testid]="modeTestId(item)">{{ item }}</button>
+        }
+      </div>
+    </app-page-heading>
+    <app-info-strip [fields]="v.info" />
+    @if (mode() === 'Grid View') {
+      <app-timetable [events]="v.events" [days]="days" colorBy="level" [note]="v.note" [emptyText]="noLecturesText" />
+    } @else {
+      <section class="panel table-panel" data-testid="schedule-list">
+        <div class="section-heading"><div><p class="eyebrow">{{ v.term }}</p><h2>Lecture list</h2></div></div>
+        <div class="table-wrap instructor-table-wrap">
+          <table class="data-table instructor-table">
+            <colgroup><col style="width: 13%" /><col style="width: 15%" /><col style="width: 32%" /><col style="width: 14%" /><col style="width: 12%" /><col style="width: 14%" /></colgroup>
+            <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Level</th><th>Type</th><th>Room</th></tr></thead>
+            <tbody>
+              @for (row of v.rows; track row.lecture.offeringID) {
+                <tr>
+                  @if (row.daySpan) {
+                    <td [attr.rowspan]="row.daySpan" class="student-merged-day">{{ row.day }}</td>
+                  }
+                  <td class="nowrap">{{ row.time }}</td>
+                  <td><span class="ins-code">{{ row.lecture.courseCode }}</span> {{ row.lecture.courseName }}</td>
+                  <td><span [class]="row.chip">{{ row.lecture.level }}</span></td>
+                  <td>Lecture</td><td>{{ row.lecture.roomCode }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (v.empty) {
+          <app-empty-state [icon]="calendarIcon" [iconSize]="24" heading="No lectures" [detail]="noLecturesText" />
+        }
+      </section>
+    }
+  }
+</div>

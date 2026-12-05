@@ -1,0 +1,75 @@
+<div class="portal-content" [attr.aria-busy]="loading()">
+  @if (notFound()) {
+    <section class="panel empty-state" data-testid="panel-course-not-found"><h3>Course not found</h3><button class="btn-secondary" (click)="back()" data-testid="button-back-to-courses">Back to courses</button></section>
+  } @else if (error()) {
+    <div class="notice notice-warn" role="alert" data-testid="text-course-error"><svg lucideAlertTriangle [size]="16"></svg><span>{{ error() }}</span></div>
+    <button type="button" class="btn-secondary" (click)="load()" data-testid="button-course-retry">Try again</button>
+  } @else if (view(); as v) {
+    <app-page-heading [eyebrow]="v.eyebrow" [title]="data()!.course.courseName" [description]="v.description">
+      <button appPageHeadingAction class="btn-secondary" (click)="back()" data-testid="button-back-to-courses"><svg lucideArrowLeft [size]="15"></svg>Back to courses</button>
+    </app-page-heading>
+    <div class="metrics-grid stat-grid course-details-metrics">
+      @for (metric of v.metrics; track metric.label) {
+        <app-metric-card [label]="metric.label" [value]="metric.value" [detail]="metric.detail" [icon]="metric.icon" [tone]="metric.tone" />
+      }
+    </div>
+    <section class="panel table-panel" data-testid="panel-course-meetings">
+      <div class="section-heading"><div><p class="eyebrow">Weekly meetings</p><h2>{{ v.meetingsTitle }}</h2></div></div>
+      <div class="table-wrap instructor-table-wrap">
+        <table class="data-table instructor-table">
+          <colgroup><col style="width: 18%" /><col style="width: 22%" /><col style="width: 16%" /><col style="width: 26%" /><col style="width: 18%" /></colgroup>
+          <thead><tr><th>Meeting</th><th>Time</th><th>Room</th><th>Taught by</th><th>Students</th></tr></thead>
+          <tbody>
+            @for (row of v.meetings; track row.name) {
+              <tr><td><strong>{{ row.name }}</strong></td><td class="nowrap">{{ row.time }}</td><td>{{ row.roomCode }}</td><td>{{ row.taughtBy }}</td><td>{{ row.students }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel table-panel" data-testid="panel-course-roster">
+      <div class="section-heading"><div><p class="eyebrow">Course roster</p><h2>Enrolled students</h2></div><span class="result-count" data-testid="text-roster-count">{{ v.count }}</span></div>
+      <div class="directory-toolbar">
+        <div class="search-field wide"><svg lucideSearch [size]="16"></svg><input [value]="query()" (input)="search($event)" placeholder="Search by name or student ID" aria-label="Search by name or student ID" data-testid="input-roster-search" /></div>
+        @if (v.groupType) {
+          <select class="field compact-field" [value]="group()" (change)="selectGroup($event)" data-testid="select-roster-group" [attr.aria-label]="v.groupType + ' group'">
+            <option value="all">{{ v.allGroups }}</option>
+            @for (option of v.groupOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        }
+      </div>
+      <div class="table-wrap instructor-table-wrap">
+        <table class="data-table instructor-table">
+          <colgroup><col style="width: 30%" /><col style="width: 14%" /><col style="width: 22%" /><col style="width: 14%" /><col style="width: 8%" /><col style="width: 12%" /></colgroup>
+          <thead><tr><th>Student</th><th>Level</th><th>Department</th><th>{{ v.groupColumn }}</th><th>GPA</th><th>Attendance</th></tr></thead>
+          <tbody>
+            @for (row of v.rows; track row.studentID) {
+              <tr [attr.data-testid]="'row-roster-' + row.loginID">
+                <td><app-person-cell [name]="row.nameEn" [sub]="row.loginID" /></td>
+                <td>{{ row.level }}</td>
+                <td>{{ row.department }}</td>
+                <td class="nowrap">{{ row.group }}</td>
+                <td>{{ row.gpa }}</td>
+                <td>
+                  @if (row.attendance; as pill) {
+                    <span class="status-pill {{ pill.className }}">{{ pill.text }}</span>
+                  } @else {
+                    —
+                  }
+                  @if (row.deprived) {<app-deprived-tag />}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!v.total) {
+        <app-empty-state [icon]="icons.users" heading="No students yet" [detail]="noStudentsText" />
+      } @else if (!v.rows.length) {
+        <app-empty-state [icon]="icons.users" heading="No matching students" [detail]="noMatchText" />
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,61 @@
+<div class="portal-shell">
+  <aside class="portal-sidebar">
+    <div class="sidebar-brand"><img class="brand-logo" src="/img/logo-hu.png" alt="Hurghada University" /><div class="sidebar-copy"><strong>Hurghada</strong><small>University systems</small></div></div>
+    @if (roleInfo(); as info) {
+      <div class="scope-card"><svg [lucideIcon]="info.icon" [size]="17"></svg><div class="role-label"><small>Signed in as</small><strong data-testid="text-signed-in-role">{{ info.label }}</strong></div></div>
+    }
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <p class="sidebar-section-label sidebar-copy">Workspace</p>
+      @for (item of nav(); track item.path) {
+        <button class="nav-item" [class.active]="isActive(item)" (click)="go(item.path)" [attr.aria-label]="item.label" [attr.title]="item.label" [attr.data-testid]="'link-' + navTestId(item.label)"><svg [lucideIcon]="item.icon" [size]="17"></svg><span class="nav-label">{{ item.label }}</span>@if (isActive(item)) {<i class="nav-active-dot"></i>}</button>
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="nav-item" (click)="signOut()" aria-label="Sign out" title="Sign out" data-testid="button-sign-out"><svg lucideLogOut [size]="17"></svg><span class="nav-label">Sign out</span></button>
+    </div>
+  </aside>
+  <main class="portal-main">
+    <header class="portal-header">
+      <div class="mobile-header-left"><button class="mobile-menu-btn" (click)="mobileOpen.set(true)" aria-label="Open navigation" title="Open navigation" data-testid="button-open-navigation"><svg lucideMenu [size]="20"></svg></button><span class="header-separator"></span></div>
+      <div class="breadcrumb" data-testid="text-breadcrumb"><span>Hurghada University</span><span class="breadcrumb-slash">/</span><strong>{{ roleShort() }}</strong><span class="breadcrumb-slash">/</span><b>{{ missingPage() ? missingTitle : activeNav()?.label }}</b></div>
+      <div class="header-actions">
+        <div class="notification-anchor">
+          <button class="icon-button" aria-label="Notifications" title="Notifications" [attr.aria-expanded]="notificationsOpen()" (click)="toggleNotifications()" data-testid="button-notifications"><svg lucideBell [size]="18"></svg>@if (notifications.unreadCount() > 0) {<span class="notification-dot">{{ notifications.unreadCount() }}</span>}</button>
+          @if (notificationsOpen()) {
+            <div class="notification-panel panel">
+              <div class="notification-heading"><div><strong>Notifications</strong><small>{{ notifications.unreadCount() }} unread</small></div><button class="btn-ghost" (click)="notifications.markAllRead()" [disabled]="!notifications.unreadCount()" data-testid="button-mark-all-read">Mark all as read</button></div>
+              @for (item of notifications.notifications(); track item.notificationID) {
+                <div class="notification-row" [class.unread]="!item.isRead"><span class="notification-mark">@if (!item.isRead) {<i></i>} @else {<svg lucideCheck [size]="13"></svg>}</span><div><strong>{{ item.title }}</strong><small>{{ item.body }}</small></div>@if (!item.isRead) {<button class="btn-ghost" (click)="notifications.markRead(item.notificationID)" [attr.data-testid]="'button-mark-read-' + item.notificationID">Read</button>}</div>
+              }
+              @if (!notifications.unreadCount()) {
+                <p class="notifications-empty">You're all caught up.</p>
+              }
+            </div>
+          }
+        </div>
+        <button class="profile-chip" (click)="goToProfile()" data-testid="button-header-profile"><span class="avatar avatar-small">{{ initials() }}</span><span class="header-user-name">{{ displayName() }}</span></button>
+      </div>
+    </header>
+    @if (errorScreen.current(); as shown) {
+      <app-error-screen [error]="shown.error" />
+    } @else {
+      <router-outlet (activate)="onActivate($event)" />
+    }
+    <div class="mobile-nav mobile-only">
+      @for (item of mobileNav(); track item.path) {
+        <button (click)="go(item.path)" [attr.data-testid]="'mobile-link-' + navTestId(item.label)"><svg [lucideIcon]="item.icon"></svg><span>{{ item.label }}</span></button>
+      }
+    </div>
+  </main>
+  @if (mobileOpen()) {
+    <div class="mobile-drawer-backdrop" (click)="mobileOpen.set(false)">
+      <div class="mobile-drawer" (click)="$event.stopPropagation()">
+        <div class="sidebar-brand"><img class="brand-logo" src="/img/logo-hu.png" alt="Hurghada University" /><div class="sidebar-copy"><strong>Hurghada</strong><small>University systems</small></div></div>
+        @for (item of nav(); track item.path) {
+          <button class="nav-item" [class.active]="isActive(item)" (click)="go(item.path)"><svg [lucideIcon]="item.icon" [size]="17"></svg><span>{{ item.label }}</span></button>
+        }
+        <button class="nav-item" (click)="signOut()"><svg lucideLogOut [size]="17"></svg><span>Sign out</span></button>
+      </div>
+    </div>
+  }
+</div>
