@@ -1235,11 +1235,11 @@ SET IDENTITY_INSERT [RegistrationForm] OFF;
 -- students; then the past terms (published, oldest first).
 SET IDENTITY_INSERT [Enrollment] ON;
 INSERT INTO [Enrollment] ([EnrollmentID], [StudentID], [OfferingID], [GroupID], [RegisteredAt], [AttendanceMark], [PracticalMark], [MidtermMark], [OralMark], [FinalMark]) VALUES
-    (1, 101, 1, 1, N'2026-10-01T11:00:00', 9, 18, 7, NULL, NULL),
-    (2, 101, 2, 4, N'2026-10-01T11:00:00', 9, 18, 10, NULL, NULL),
-    (3, 101, 3, 5, N'2026-10-01T11:00:00', NULL, NULL, NULL, NULL, NULL),
-    (4, 101, 9, NULL, N'2026-10-01T11:00:00', NULL, NULL, NULL, NULL, NULL),
-    (5, 101, 6, 10, N'2026-10-01T11:00:00', 7, 12, 7, 8, 36),
+    (1, 101, 1, 1, N'2026-09-20T11:00:00', 9, 18, 7, NULL, NULL),
+    (2, 101, 2, 4, N'2026-09-20T11:00:00', 9, 18, 10, NULL, NULL),
+    (3, 101, 3, 5, N'2026-09-20T11:00:00', NULL, NULL, NULL, NULL, NULL),
+    (4, 101, 9, NULL, N'2026-09-20T11:00:00', NULL, NULL, NULL, NULL, NULL),
+    (5, 101, 6, 10, N'2026-09-20T11:00:00', 7, 12, 7, 8, 36),
     (6, 102, 1, 2, N'2026-10-01T11:00:00', 9, 18, 10, NULL, NULL),
     (7, 102, 3, 6, N'2026-10-01T11:00:00', NULL, NULL, NULL, NULL, NULL),
     (8, 102, 7, 11, N'2026-10-01T11:00:00', 10, 17, 9, 10, 40),
@@ -1540,7 +1540,7 @@ INSERT INTO [Enrollment] ([EnrollmentID], [StudentID], [OfferingID], [GroupID], 
     (303, 144, 24, 30, N'2026-09-20T11:30:00', NULL, NULL, NULL, NULL, NULL),
     (304, 146, 24, 30, N'2026-09-18T17:45:00', NULL, NULL, NULL, NULL, NULL),
     (305, 147, 24, 29, N'2026-09-22T11:30:00', NULL, NULL, NULL, NULL, NULL),
-    (306, 101, 25, NULL, N'2026-10-01T11:30:00', NULL, NULL, NULL, NULL, NULL),
+    (306, 101, 25, NULL, N'2026-09-20T11:30:00', NULL, NULL, NULL, NULL, NULL),
     (307, 102, 25, NULL, N'2026-10-01T14:15:00', NULL, NULL, NULL, NULL, NULL),
     (308, 104, 25, NULL, N'2026-10-01T10:45:00', NULL, NULL, NULL, NULL, 0),
     (309, 141, 25, NULL, N'2026-09-19T10:45:00', NULL, NULL, NULL, NULL, NULL),
@@ -4757,6 +4757,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (5, 34, N'Present', 2, N'2026-10-13T15:15:00'),
     (5, 37, N'Present', 2, N'2026-10-13T15:15:00'),
     (5, 40, N'Present', 2, N'2026-10-13T15:15:00'),
+    (6, 1, N'Present', 2, N'2026-09-27T12:15:00'),
     (6, 27, N'Present', 2, N'2026-09-27T12:15:00'),
     (6, 28, N'Present', 2, N'2026-09-27T12:15:00'),
     (6, 29, N'Absent', 2, N'2026-09-27T12:15:00'),
@@ -4879,6 +4880,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (12, 38, N'Present', 2, N'2026-11-29T12:15:00'),
     (12, 39, N'Present', 2, N'2026-11-29T12:15:00'),
     (12, 40, N'Absent', 2, N'2026-11-29T12:15:00'),
+    (20, 1, N'Present', 2, N'2026-09-29T15:15:00'),
     (20, 28, N'Present', 2, N'2026-09-29T15:15:00'),
     (20, 29, N'Present', 2, N'2026-09-29T15:15:00'),
     (20, 31, N'Present', 2, N'2026-09-29T15:15:00'),
@@ -5039,6 +5041,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (44, 36, N'Present', 2, N'2026-12-03T15:15:00'),
     (44, 38, N'Present', 2, N'2026-12-03T15:15:00'),
     (44, 39, N'Present', 2, N'2026-12-03T15:15:00'),
+    (52, 2, N'Present', 2, N'2026-09-28T12:15:00'),
     (52, 42, N'Late', 2, N'2026-09-28T12:15:00'),
     (52, 43, N'Present', 2, N'2026-09-28T12:15:00'),
     (52, 44, N'Present', 2, N'2026-09-28T12:15:00'),
@@ -5303,6 +5306,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (78, 51, N'Present', 2, N'2026-12-01T15:15:00'),
     (78, 53, N'Present', 2, N'2026-12-01T15:15:00'),
     (78, 54, N'Present', 2, N'2026-12-01T15:15:00'),
+    (86, 2, N'Present', 2, N'2026-09-30T17:15:00'),
     (86, 43, N'Present', 2, N'2026-09-30T17:15:00'),
     (86, 44, N'Present', 2, N'2026-09-30T17:15:00'),
     (86, 46, N'Present', 2, N'2026-09-30T17:15:00'),
@@ -5391,6 +5395,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (95, 49, N'Present', 2, N'2026-12-02T17:15:00'),
     (95, 52, N'Present', 2, N'2026-12-02T17:15:00'),
     (95, 55, N'Present', 2, N'2026-12-02T17:15:00'),
+    (103, 3, N'Present', 2, N'2026-09-29T12:15:00'),
     (103, 56, N'Present', 2, N'2026-09-29T12:15:00'),
     (103, 57, N'Present', 2, N'2026-09-29T12:15:00'),
     (103, 58, N'Present', 2, N'2026-09-29T12:15:00'),
@@ -5448,6 +5453,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (112, 56, N'Present', 2, N'2026-12-01T12:15:00'),
     (112, 57, N'Present', 2, N'2026-12-01T12:15:00'),
     (112, 58, N'Present', 2, N'2026-12-01T12:15:00'),
+    (120, 3, N'Present', 2, N'2026-09-26T15:15:00'),
     (120, 56, N'Present', 2, N'2026-09-26T15:15:00'),
     (121, 3, N'Present', 2, N'2026-10-03T15:15:00'),
     (121, 15, N'Absent', 2, N'2026-10-03T15:15:00'),
@@ -5578,14 +5584,14 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (160, 63, N'Present', 2, N'2026-11-09T15:15:00'),
     (160, 64, N'Present', 2, N'2026-11-09T15:15:00'),
     (160, 65, N'Present', 2, N'2026-11-09T15:15:00'),
-    (160, 66, N'Present', 2, N'2026-11-09T15:15:00'),
+    (160, 66, N'Present', 2, N'2026-11-09T15:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (160, 67, N'Present', 2, N'2026-11-09T15:15:00'),
     (161, 18, N'Present', 2, N'2026-11-16T15:15:00'),
     (161, 21, N'Present', 2, N'2026-11-16T15:15:00'),
     (161, 59, N'Present', 2, N'2026-11-16T15:15:00'),
     (161, 60, N'Present', 2, N'2026-11-16T15:15:00'),
-    (161, 61, N'Present', 2, N'2026-11-16T15:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (161, 61, N'Present', 2, N'2026-11-16T15:15:00'),
     (161, 62, N'Present', 2, N'2026-11-16T15:15:00'),
     (161, 63, N'Late', 2, N'2026-11-16T15:15:00'),
     (161, 64, N'Absent', 2, N'2026-11-16T15:15:00'),
@@ -5801,6 +5807,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (231, 68, N'Present', 2, N'2026-12-03T12:15:00'),
     (231, 69, N'Present', 2, N'2026-12-03T12:15:00'),
     (231, 70, N'Present', 2, N'2026-12-03T12:15:00'),
+    (239, 5, N'Present', 5, N'2026-09-30T12:15:00'),
     (239, 71, N'Absent', 5, N'2026-09-30T12:15:00'),
     (239, 72, N'Present', 5, N'2026-09-30T12:15:00'),
     (239, 73, N'Present', 5, N'2026-09-30T12:15:00'),
@@ -5849,6 +5856,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (248, 71, N'Present', 5, N'2026-12-02T12:15:00'),
     (248, 72, N'Present', 5, N'2026-12-02T12:15:00'),
     (248, 73, N'Absent', 5, N'2026-12-02T12:15:00'),
+    (256, 5, N'Present', 5, N'2026-09-27T15:15:00'),
     (256, 71, N'Present', 5, N'2026-09-27T15:15:00'),
     (256, 72, N'Present', 5, N'2026-09-27T15:15:00'),
     (256, 73, N'Present', 5, N'2026-09-27T15:15:00'),
@@ -6477,7 +6485,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (383, 93, N'Absent', 3, N'2026-11-22T11:15:00'),
     (383, 95, N'Present', 3, N'2026-11-22T11:15:00'),
     (383, 96, N'Present', 3, N'2026-11-22T11:15:00'),
-    (383, 99, N'Present', 3, N'2026-11-22T11:15:00'),
+    (383, 99, N'Present', 3, N'2026-11-22T11:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (383, 101, N'Present', 3, N'2026-11-22T11:15:00'),
     (383, 102, N'Present', 3, N'2026-11-22T11:15:00'),
     (383, 103, N'Present', 3, N'2026-11-22T11:15:00'),
@@ -6485,8 +6494,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (384, 91, N'Present', 3, N'2026-11-29T11:15:00'),
     (384, 92, N'Present', 3, N'2026-11-29T11:15:00'),
     (384, 93, N'Present', 3, N'2026-11-29T11:15:00'),
-    (384, 95, N'Present', 3, N'2026-11-29T11:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (384, 95, N'Present', 3, N'2026-11-29T11:15:00'),
     (384, 96, N'Present', 3, N'2026-11-29T11:15:00'),
     (384, 99, N'Present', 3, N'2026-11-29T11:15:00'),
     (384, 101, N'Present', 3, N'2026-11-29T11:15:00'),
@@ -7378,7 +7386,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (512, 179, N'Present', 8, N'2026-10-06T12:15:00'),
     (512, 180, N'Present', 8, N'2026-10-06T12:15:00'),
     (513, 165, N'Present', 8, N'2026-10-13T12:15:00'),
-    (513, 166, N'Present', 8, N'2026-10-13T12:15:00'),
+    (513, 166, N'Present', 8, N'2026-10-13T12:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (513, 167, N'Absent', 8, N'2026-10-13T12:15:00'),
     (513, 168, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 169, N'Present', 8, N'2026-10-13T12:15:00'),
@@ -7386,8 +7395,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (513, 171, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 172, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 173, N'Late', 8, N'2026-10-13T12:15:00'),
-    (513, 174, N'Present', 8, N'2026-10-13T12:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (513, 174, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 175, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 176, N'Present', 8, N'2026-10-13T12:15:00'),
     (513, 177, N'Present', 8, N'2026-10-13T12:15:00'),
@@ -8279,7 +8287,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (664, 235, N'Late', 23, N'2026-09-28T12:15:00'),
     (664, 236, N'Present', 23, N'2026-09-28T12:15:00'),
     (664, 237, N'Present', 23, N'2026-09-28T12:15:00'),
-    (664, 238, N'Present', 23, N'2026-09-28T12:15:00'),
+    (664, 238, N'Present', 23, N'2026-09-28T12:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (664, 239, N'Present', 23, N'2026-09-28T12:15:00'),
     (664, 240, N'Present', 23, N'2026-09-28T12:15:00'),
     (664, 241, N'Present', 23, N'2026-09-28T12:15:00'),
@@ -8287,8 +8296,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (665, 228, N'Present', 23, N'2026-10-05T12:15:00'),
     (665, 229, N'Present', 23, N'2026-10-05T12:15:00'),
     (665, 230, N'Present', 23, N'2026-10-05T12:15:00'),
-    (665, 231, N'Present', 23, N'2026-10-05T12:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (665, 231, N'Present', 23, N'2026-10-05T12:15:00'),
     (665, 232, N'Absent', 23, N'2026-10-05T12:15:00'),
     (665, 233, N'Present', 23, N'2026-10-05T12:15:00'),
     (665, 234, N'Present', 23, N'2026-10-05T12:15:00'),
@@ -9180,7 +9188,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (784, 272, N'Late', 25, N'2026-10-08T15:15:00'),
     (784, 273, N'Present', 25, N'2026-10-08T15:15:00'),
     (784, 274, N'Present', 25, N'2026-10-08T15:15:00'),
-    (784, 275, N'Absent', 25, N'2026-10-08T15:15:00'),
+    (784, 275, N'Absent', 25, N'2026-10-08T15:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (784, 276, N'Absent', 25, N'2026-10-08T15:15:00'),
     (784, 277, N'Present', 25, N'2026-10-08T15:15:00'),
     (784, 278, N'Present', 25, N'2026-10-08T15:15:00'),
@@ -9188,8 +9197,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (784, 280, N'Present', 25, N'2026-10-08T15:15:00'),
     (784, 281, N'Present', 25, N'2026-10-08T15:15:00'),
     (784, 282, N'Present', 25, N'2026-10-08T15:15:00'),
-    (784, 283, N'Present', 25, N'2026-10-08T15:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (784, 283, N'Present', 25, N'2026-10-08T15:15:00'),
     (784, 284, N'Absent', 25, N'2026-10-08T15:15:00'),
     (784, 285, N'Present', 25, N'2026-10-08T15:15:00'),
     (785, 272, N'Present', 25, N'2026-10-15T15:15:00'),
@@ -9840,6 +9848,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (911, 300, N'Present', 7, N'2026-11-28T15:15:00'),
     (911, 303, N'Present', 7, N'2026-11-28T15:15:00'),
     (911, 304, N'Present', 7, N'2026-11-28T15:15:00'),
+    (919, 306, N'Present', 9, N'2026-09-26T12:15:00'),
     (919, 309, N'Present', 9, N'2026-09-26T12:15:00'),
     (919, 310, N'Present', 9, N'2026-09-26T12:15:00'),
     (919, 311, N'Present', 9, N'2026-09-26T12:15:00'),
@@ -10080,7 +10089,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (1006, 324, N'Present', 25, N'2026-10-11T15:15:00'),
     (1007, 321, N'Present', 25, N'2026-10-18T15:15:00'),
     (1007, 322, N'Present', 25, N'2026-10-18T15:15:00'),
-    (1007, 323, N'Present', 25, N'2026-10-18T15:15:00'),
+    (1007, 323, N'Present', 25, N'2026-10-18T15:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (1007, 324, N'Present', 25, N'2026-10-18T15:15:00'),
     (1008, 321, N'Present', 25, N'2026-10-25T15:15:00'),
     (1008, 322, N'Present', 25, N'2026-10-25T15:15:00'),
@@ -10089,8 +10099,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (1009, 321, N'Present', 25, N'2026-11-01T15:15:00'),
     (1009, 322, N'Absent', 25, N'2026-11-01T15:15:00'),
     (1009, 323, N'Present', 25, N'2026-11-01T15:15:00'),
-    (1009, 324, N'Present', 25, N'2026-11-01T15:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (1009, 324, N'Present', 25, N'2026-11-01T15:15:00'),
     (1010, 321, N'Present', 25, N'2026-11-08T15:15:00'),
     (1010, 322, N'Present', 25, N'2026-11-08T15:15:00'),
     (1010, 323, N'Present', 25, N'2026-11-08T15:15:00'),
@@ -10981,7 +10990,8 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (1448, 379, N'Present', 23, N'2026-10-13T13:15:00'),
     (1448, 380, N'Present', 23, N'2026-10-13T13:15:00'),
     (1448, 381, N'Present', 23, N'2026-10-13T13:15:00'),
-    (1449, 379, N'Present', 23, N'2026-10-20T13:15:00'),
+    (1449, 379, N'Present', 23, N'2026-10-20T13:15:00');
+INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
     (1449, 380, N'Present', 23, N'2026-10-20T13:15:00'),
     (1449, 381, N'Present', 23, N'2026-10-20T13:15:00'),
     (1450, 379, N'Absent', 23, N'2026-10-27T13:15:00'),
@@ -10990,8 +11000,7 @@ INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaf
     (1451, 379, N'Absent', 23, N'2026-11-03T13:15:00'),
     (1451, 380, N'Present', 23, N'2026-11-03T13:15:00'),
     (1451, 381, N'Late', 23, N'2026-11-03T13:15:00'),
-    (1452, 379, N'Absent', 23, N'2026-11-10T13:15:00');
-INSERT INTO [Attendance] ([SessionID], [EnrollmentID], [Status], [RecordedByStaffID], [RecordedAt]) VALUES
+    (1452, 379, N'Absent', 23, N'2026-11-10T13:15:00'),
     (1452, 380, N'Late', 23, N'2026-11-10T13:15:00'),
     (1452, 381, N'Present', 23, N'2026-11-10T13:15:00'),
     (1453, 379, N'Absent', 23, N'2026-11-17T13:15:00'),

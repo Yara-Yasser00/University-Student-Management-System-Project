@@ -18,6 +18,7 @@ namespace USMS.API.Services.Universities;
 public class UniversityCollegeService
 {
     private const string NameMessage = "College name, code and dean are required.";
+    private const string CreateNameMessage = "College name and code are required.";
 
     private readonly UsmsDbContext _db;
     private readonly ICurrentUser _user;
@@ -359,13 +360,13 @@ public class UniversityCollegeService
     public async Task<CollegeRecordDto> CreateAsync(CollegeCreateRequest body)
     {
         var v = new FieldValidator();
-        var code = v.Required(body.CollegeCode, "collegeCode", NameMessage, 10);
-        var nameEn = v.Required(body.NameEn, "nameEn", NameMessage, 150);
+        var code = v.Required(body.CollegeCode, "collegeCode", CreateNameMessage, 10);
+        var nameEn = v.Required(body.NameEn, "nameEn", CreateNameMessage, 150);
         var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
         if (body.EstablishedYear is null || body.EstablishedYear < 1000 || body.EstablishedYear > CairoTime.Today.Year)
             v.Add("establishedYear", "Enter a 4-digit year, not in the future.");
         if (code is not null && await _db.Colleges.AnyAsync(c => c.CollegeCode == code))
-            v.Add("collegeCode", $"The code {code} is already used by another college.");
+            v.Add("collegeCode", "This college code is already used.");
 
         CollegeAdmin? chosen = null;
         if (body.AdminID is not null)
