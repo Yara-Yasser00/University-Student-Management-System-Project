@@ -71,6 +71,10 @@ public sealed class MarkSheet
 
     public bool Passed => AcademicRules.IsPassed(Total, Deprived);
 
-    // Null until every used component is entered.
-    public bool? PassedIfComplete => IsComplete ? Passed : null;
+    // The result is known when every used component is entered, or at once for a deprived
+    // student (always failed, even with empty marks).
+    public bool ResultKnown => Deprived || IsComplete;
+
+    // Null while the result is not known; false for a deprived student.
+    public bool? PassedIfComplete => ResultKnown ? Passed : null;
 }

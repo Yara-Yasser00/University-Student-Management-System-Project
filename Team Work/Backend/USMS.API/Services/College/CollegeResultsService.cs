@@ -115,7 +115,8 @@ public class CollegeResultsService
         var limits = AcademicRules.GetMarkLimits(o.Name, o.ActivityType);
         var deprived = await _deprivation.DeprivedAsync(_db.Enrollments.Where(e => e.OfferingID == offeringId));
 
-        // A deprived student is F (0 grade points) whatever the total (rules 14 "FCAI bylaw").
+        // A deprived student is F (0 grade points) and Failed whatever the total, even with empty
+        // marks (rules 14 "FCAI bylaw"); the total stays null until every used mark is entered.
         var rows = students.Select(s =>
         {
             var sheet = new MarkSheet(limits,
@@ -123,10 +124,15 @@ public class CollegeResultsService
                 deprived.Contains(s.EnrollmentID));
             var total = Total(sheet);
             string? letter = null, result = null;
-            if (total is not null)
+            if (sheet.Deprived)
+            {
+                letter = "F";
+                result = "Failed";
+            }
+            else if (total is not null)
             {
                 var passed = sheet.Passed;
-                letter = o.CreditHours == 0 || sheet.Deprived
+                letter = o.CreditHours == 0
                     ? (passed ? "P" : "F")
                     : (scale.FirstOrDefault(g => total >= g.MinTotal) ?? scale.Last()).Letter;
                 result = passed ? "Passed" : "Failed";

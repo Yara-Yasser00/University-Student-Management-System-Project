@@ -147,11 +147,13 @@ public class InstructorGradebookService
             deprived.Contains(m.EnrollmentID)));
     }
 
-    // Null until every used mark is entered; F for a deprived student; P / F for a 0-credit course.
+    // F for a deprived student (even with empty marks); otherwise null until every used mark is
+    // entered; P / F for a 0-credit course.
     private static string? Letter(MarkSheet sheet, byte creditHours, List<GradeScaleDto> scale)
     {
+        if (sheet.Deprived) return "F";
         if (!sheet.IsComplete) return null;
-        if (creditHours == 0 || sheet.Deprived) return sheet.Passed ? "P" : "F";
+        if (creditHours == 0) return sheet.Passed ? "P" : "F";
         return (scale.FirstOrDefault(g => sheet.Total >= g.MinTotal) ?? scale.Last()).Letter;
     }
 

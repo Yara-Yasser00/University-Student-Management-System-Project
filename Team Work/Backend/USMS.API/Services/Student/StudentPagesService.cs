@@ -21,11 +21,13 @@ public class StudentPagesService
     private readonly AttendanceService _attendance;
     private readonly SchedulePublicationService _schedules;
     private readonly DeprivationService _deprivation;
+    private readonly PermissionService _permissions;
 
     public StudentPagesService(UsmsDbContext db, StudentContextService students, TermService terms,
         AcademicRecordService records, AttendanceService attendance, SchedulePublicationService schedules,
-        DeprivationService deprivation)
+        DeprivationService deprivation, PermissionService permissions)
     {
+        _permissions = permissions;
         _deprivation = deprivation;
         _db = db;
         _students = students;
@@ -44,6 +46,8 @@ public class StudentPagesService
         var record = await _records.GetAsync(student.StudentID);
         var enrollments = await _students.GetEnrollmentsAsync(student.StudentID, term.TermID);
         var attendance = (await _attendance.TermTotalsByStudentAsync(new[] { student.StudentID }, term.TermID))[student.StudentID];
+        // The attendance percent follows student.viewAttendance, like GET /api/student/attendance.
+        var showAttendance = await _permissions.IsOnAsync("student.viewAttendance");
         var exams = await GetVisibleExamsAsync(student, term.TermID);
 
         var meetings = enrollments.SelectMany(e => e.Meetings()).ToList();
@@ -107,7 +111,7 @@ public class StudentPagesService
             {
                 CumulativeGPA = record.CumulativeGPA,
                 GpaChange = record.GpaChange,
-                AttendancePercent = attendance.Percent, // 0 when nothing is recorded
+                AttendancePercent = showAttendance ? attendance.Percent : null, // 0 when nothing is recorded
                 RegisteredCourses = enrollments.Count,
                 CreditsEarned = record.TotalEarnedHours,
                 GraduationCredits = student.GraduationCredits,

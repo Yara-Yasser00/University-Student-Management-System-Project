@@ -34,7 +34,7 @@ public class DashboardMetricsDto
 {
     public decimal? CumulativeGPA { get; set; }
     public decimal? GpaChange { get; set; }
-    public int AttendancePercent { get; set; }
+    public int? AttendancePercent { get; set; } // null when student.viewAttendance is off
     public int RegisteredCourses { get; set; }
     public int CreditsEarned { get; set; }
     public int GraduationCredits { get; set; }

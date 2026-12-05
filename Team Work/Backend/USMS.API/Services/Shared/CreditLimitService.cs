@@ -12,9 +12,12 @@ public class CreditLimit
 }
 
 // Credit limit from the CreditLoadRule rows of the college (9d, 9j):
-// the band whose GPA range holds the cumulative GPA; no GPA yet = the middle band.
+// the band whose GPA range holds the cumulative GPA; no GPA yet = the middle band
+// limit with the label "No GPA yet".
 public class CreditLimitService
 {
+    private const string NoGpaLabel = "No GPA yet";
+
     private readonly UsmsDbContext _db;
 
     public CreditLimitService(UsmsDbContext db) => _db = db;
@@ -35,7 +38,9 @@ public class CreditLimitService
               ?? bands.LastOrDefault(b => cumulativeGpa >= b.MinGPA)
               ?? bands[0];
 
-        return new CreditLimit { Max = band.MaxCreditHours, BandLabel = BandLabel(bands, bands.IndexOf(band)) };
+        // No GPA yet: the middle band's limit with its own label.
+        var label = cumulativeGpa is null ? NoGpaLabel : BandLabel(bands, bands.IndexOf(band));
+        return new CreditLimit { Max = band.MaxCreditHours, BandLabel = label };
     }
 
     // Label built from the CreditLoadRule rows:
