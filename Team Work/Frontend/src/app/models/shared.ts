@@ -1,4 +1,4 @@
-import { TermName } from './enums';
+import { NotificationType, TermName } from './enums';
 
 export interface AppNotification {
   notificationID: number;
@@ -6,6 +6,7 @@ export interface AppNotification {
   body: string;
   isRead: boolean;
   createdAt: string;
+  type?: NotificationType;
 }
 
 export interface CurrentTerm {

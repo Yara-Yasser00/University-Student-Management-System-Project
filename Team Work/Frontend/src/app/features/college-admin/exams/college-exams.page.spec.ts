@@ -1,9 +1,10 @@
+import { ApiError } from '../../../models';
 import { PERMISSION_OFF_SENTENCES } from '../../../core/api/permission-sentences';
 import { TestBed } from '@angular/core/testing';
 import { collegeState } from '../testing/mock-college-admin-data';
 import { CONFLICTS_EXIST_MESSAGE, EXAM_EXISTS_MESSAGE } from '../testing/mock-college-exams-results';
-import { FORBIDDEN, renderCollegePage } from '../college-admin.testing';
-import { EXAMS_DESCRIPTION, EXAMS_LOAD_ERROR, EXAMS_PUBLISH_BODY, CollegeExamsPage } from './college-exams.page';
+import { FORBIDDEN, FakeCollegeApi, renderCollegePage } from '../college-admin.testing';
+import { EXAMS_DESCRIPTION, EXAMS_LOAD_ERROR, EXAMS_PUBLISH_BODY, EXAM_COMPLETED_TITLE, CollegeExamsPage } from './college-exams.page';
 import { EXAM_REQUIRED_MESSAGE, NO_COURSE_LEFT, examCreateBody, examUpdateBody } from './exam-form-dialog';
 
 describe('CollegeExamsPage', () => {
@@ -175,6 +176,34 @@ describe('CollegeExamsPage', () => {
     expect(second.text('text-exam-form-error')).toBe(EXAM_EXISTS_MESSAGE('Midterm'));
   });
 
+  describe('F10.2 E: completed exam lock (optional completed field)', () => {
+    const withCompleted = (value: boolean) => (api: FakeCollegeApi) =>
+      api.changes.push({ pattern: /^\/college\/exams$/, change: (body: Record<string, unknown>) => ({ ...body, exams: (body['exams'] as { examID: number }[]).map((exam) => ({ ...exam, completed: exam.examID === 1 ? value : false })) }) });
+
+    it('completed true: the disabled lock icon with the title replaces the pencil', () => {
+      const { id } = render({ prepare: withCompleted(true) });
+      const lock = id<HTMLButtonElement>('button-locked-exam-1')!;
+      expect(lock.disabled).toBe(true);
+      expect(lock.getAttribute('title')).toBe(EXAM_COMPLETED_TITLE);
+      expect(lock.getAttribute('aria-label')).toBe(EXAM_COMPLETED_TITLE);
+      expect(lock.querySelector('svg')).not.toBeNull();
+      expect(id('button-edit-exam-1')).toBeNull();
+      expect(id('button-edit-exam-2')).not.toBeNull();
+    });
+
+    it('completed false: the pencil stays', () => {
+      const { id } = render({ prepare: withCompleted(false) });
+      expect(id('button-edit-exam-1')).not.toBeNull();
+      expect(id('button-locked-exam-1')).toBeNull();
+    });
+
+    it('without the field: every row has the pencil, as today', () => {
+      const { element } = render();
+      expect(element.querySelectorAll('[data-testid^="button-locked-exam-"]').length).toBe(0);
+      expect(element.querySelectorAll('[data-testid^="button-edit-exam-"]').length).toBe(9);
+    });
+  });
+
   it('the request bodies: the end time is the start plus the duration', () => {
     const form = { offeringID: '420', examDate: '2026-11-24', start: '11:00', hours: 3, roomCode: 'CS-118', committeeName: ' Committee K ', headStaffID: '101' };
     expect(examUpdateBody(form)).toEqual({ examDate: '2026-11-24', startTime: '11:00:00', endTime: '14:00:00', roomCode: 'CS-118', committeeName: 'Committee K', headStaffID: 101 });
@@ -208,5 +237,73 @@ describe('CollegeExamsPage', () => {
     failing.click('button-exams-retry');
     expect(failing.id('table-exams')).not.toBeNull();
     expect(render({ prepare: (api) => api.fail(/^\/college\/exams$/, FORBIDDEN) }).text('text-exams-error')).toBe('College Admins only.');
+  });
+
+  describe('F10.2 I: API refusals in the exam pop-up', () => {
+    it('fieldErrors.examDate shows under the date input', () => {
+      const page = render({ prepare: (api) => api.fail(/^\/college\/exams\/2$/, { status: 400, code: 'validation_error', message: 'Check the highlighted fields.', fieldErrors: { examDate: 'The exam date must be inside the term.' } }) });
+      page.click('button-edit-exam-2');
+      page.click('button-save-exam');
+      expect(page.text('error-examDate')).toBe('The exam date must be inside the term.');
+      expect(page.text('text-exam-form-error')).toBeNull();
+    });
+
+    it('a 409 exam_completed shows its message in the pop-up and keeps it open', () => {
+      const page = render({ prepare: (api) => api.fail(/^\/college\/exams\/2$/, { status: 409, code: 'exam_completed', message: 'This exam is completed and cannot be edited.' }) });
+      page.click('button-edit-exam-2');
+      page.click('button-save-exam');
+      expect(page.text('text-exam-form-error')).toBe('This exam is completed and cannot be edited.');
+      expect(page.id('modal-exam')).not.toBeNull();
+    });
+
+    it('committees: a 409 for a head already in another committee shows its message', () => {
+      const page = render({ prepare: (api) => api.fail(/^\/college\/exams\/2$/, { status: 409, code: 'head_in_other_committee', message: 'Dr. Amr Nassar already heads Committee B at that time.' }) });
+      page.click('button-edit-exam-2');
+      page.click('button-save-exam');
+      expect(page.text('text-exam-form-error')).toBe('Dr. Amr Nassar already heads Committee B at that time.');
+      expect(page.id('modal-exam')).not.toBeNull();
+    });
+
+    it('a 409 with fieldErrors.headStaffID shows under the committee head select', () => {
+      const page = render({ prepare: (api) => api.fail(/^\/college\/exams\/2$/, { status: 409, code: 'head_in_other_committee', message: 'x', fieldErrors: { headStaffID: 'This instructor already heads another committee at that time.' } }) });
+      page.click('button-edit-exam-2');
+      page.click('button-save-exam');
+      expect(page.text('error-headStaffID')).toBe('This instructor already heads another committee at that time.');
+    });
+  });
+
+  describe('F10.2 update: committee head conflicts (type "head")', () => {
+    const HEAD = { type: 'head', first: 'CS 315', second: 'IS 301', date: '2026-11-12', from: '09:00:00', to: '11:00:00', message: 'Dr. Amr Nassar already heads IS 301 at the same time on Thu 12 Nov 2026.' };
+
+    it('the banner shows the head conflict with its API message and marks both rows; an empty message makes no empty row', () => {
+      const { element, text } = render({
+        prepare: (api) => api.changes.push({ pattern: /^\/college\/exams$/, change: (body: Record<string, unknown>) => ({ ...body, conflicts: [HEAD, { ...HEAD, message: '' }] }) }),
+      });
+      const lines = [...element.querySelectorAll('[data-testid="text-exam-conflict"]')].map((line) => line.textContent);
+      expect(lines).toEqual([HEAD.message]);
+      expect(text('text-exam-conflict-count')).toBe('1 conflict must be fixed before publishing:');
+      const marked = [...element.querySelectorAll('tr.ca-row-conflict')].map((row) => row.querySelector('.ins-code')?.textContent);
+      expect(marked).toEqual(expect.arrayContaining(['CS 315', 'IS 301']));
+    });
+
+    it('a Publish refusal (409 conflicts_exist) shows the API message and each conflict message, then reloads', () => {
+      const page = render({
+        prepare: (api) => api.fail(/^\/college\/exams\/publish/, { status: 409, code: 'conflicts_exist', message: '1 conflicts must be fixed before publishing.', conflicts: [HEAD, { ...HEAD, message: '' }] as unknown as ApiError['conflicts'] }),
+      });
+      const before = page.api.callsTo('GET', '/college/exams').length;
+      page.click('button-publish-exams');
+      page.click('button-confirm');
+      expect(notice(page.element)).toContain(`1 conflicts must be fixed before publishing. ${HEAD.message}`);
+      expect(notice(page.element).match(/already heads/g)).toHaveLength(1);
+      expect(page.api.callsTo('GET', '/college/exams').length).toBe(before + 1);
+    });
+
+    it('a save refused with 409 exam_conflict (head) shows the API message in the pop-up', () => {
+      const page = render({ prepare: (api) => api.fail(/^\/college\/exams\/2$/, { status: 409, code: 'exam_conflict', message: HEAD.message, conflicts: [HEAD] as unknown as ApiError['conflicts'] }) });
+      page.click('button-edit-exam-2');
+      page.click('button-save-exam');
+      expect(page.text('text-exam-form-error')).toBe(HEAD.message);
+      expect(page.id('modal-exam')).not.toBeNull();
+    });
   });
 });

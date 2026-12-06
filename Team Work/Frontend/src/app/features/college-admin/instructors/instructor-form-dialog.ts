@@ -16,6 +16,7 @@ import { Field } from '../../../shared/field/field';
 import { Modal } from '../../../shared/modal/modal';
 import { CollegeAdminService } from '../college-admin.service';
 import { NAME_TITLE_MESSAGE, splitFieldErrors, startsWithTitle, writeError } from '../college-format';
+import { ContactRule, ruleErrors } from '../../../shared/format/contact-rules';
 
 const PLACED_KEYS: readonly string[] = ['nameEn', 'nameAr', 'nationalID', 'mobile', 'departmentID', 'academicRank', 'specialization'];
 
@@ -92,9 +93,11 @@ export class InstructorFormDialog implements OnInit {
       this.error.set(INSTRUCTOR_REQUIRED_MESSAGE);
       return;
     }
-    if (!this.editing() && startsWithTitle(form.nameEn)) {
+    const errors: Partial<Record<string, string>> = ruleErrors({ nameEn: form.nameEn, nameAr: form.nameAr }, { nameEn: ContactRule.NameEn, nameAr: ContactRule.NameAr });
+    if (!this.editing() && startsWithTitle(form.nameEn)) errors['nameEn'] = NAME_TITLE_MESSAGE;
+    if (Object.keys(errors).length) {
       this.error.set('');
-      this.fieldErrors.set({ nameEn: NAME_TITLE_MESSAGE });
+      this.fieldErrors.set(errors);
       return;
     }
     this.error.set('');

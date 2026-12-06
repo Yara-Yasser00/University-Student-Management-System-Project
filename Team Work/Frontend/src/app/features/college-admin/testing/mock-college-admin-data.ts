@@ -59,7 +59,7 @@ const DEPARTMENT_SEED: MockDepartment[] = [
 
 function instructorPhone(loginID: string): string {
   const n = Number(loginID.slice(-2));
-  return `+20 10${loginID.slice(-2)} ${String(100 + n * 7).slice(0, 3)} ${String(4000 + n * 31).slice(0, 4)}`;
+  return `010${loginID.slice(-2)}${String(100 + n * 7).slice(0, 3)}${String(4000 + n * 31).slice(0, 4)}`.slice(0, 11);
 }
 
 export function sampleNationalID(birthYear: number, personNumber: number, male: boolean): string {
@@ -358,7 +358,7 @@ function studentSeed(): MockCollegeStudent[] {
     else if (item.departmentName === 'Computer Science') advisor = 'Dr. Hossam Ezz';
     else if (item.advisor && item.advisor !== 'Dr. Amr Nassar') advisor = item.advisor;
     else advisor = seeded(`${item.loginID}-advisor`)() > 0.5 ? 'Dr. Hossam Ezz' : 'Dr. Dalia Kamel';
-    const mobile = `+20 10${Math.round(random() * 9)} ${Math.round(100 + random() * 899)} ${Math.round(1000 + random() * 8999)}`;
+    const mobile = `010${Math.round(random() * 9)}${Math.round(100 + random() * 899)}${Math.round(1000 + random() * 8999)}`;
     const words = item.nameEn.split(' ');
     const male = !FEMALE.includes(words[0]);
     let email = emailBase(item.nameEn);
@@ -384,7 +384,7 @@ function studentSeed(): MockCollegeStudent[] {
       status: 'Active' as EntityStatus,
       guardianName: isMariam ? MOCK_STUDENT_PROFILE_VALUES.guardianName : words.slice(1).join(' '),
       guardianOccupation: isMariam ? MOCK_STUDENT_PROFILE_VALUES.guardianOccupation : OCCUPATIONS[item.studentID % OCCUPATIONS.length],
-      guardianMobile: isMariam ? MOCK_STUDENT_PROFILE_VALUES.guardianMobile : `+20 11${item.studentID % 10} ${String(200 + (item.studentID % 700)).padStart(3, '0')} ${String(1000 + ((item.studentID * 37) % 9000))}`,
+      guardianMobile: isMariam ? MOCK_STUDENT_PROFILE_VALUES.guardianMobile : `011${item.studentID % 10}${String(200 + (item.studentID % 700)).padStart(3, '0')}${String(1000 + ((item.studentID * 37) % 9000))}`,
       city: isMariam ? 'Alexandria' : CITIES[item.studentID % CITIES.length],
       certificateType: isMariam ? MOCK_STUDENT_PROFILE_VALUES.certificateType : CERTIFICATES[item.studentID % CERTIFICATES.length],
       schoolName: isMariam ? MOCK_STUDENT_PROFILE_VALUES.schoolName : SCHOOLS[item.studentID % SCHOOLS.length],

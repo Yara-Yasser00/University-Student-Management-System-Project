@@ -101,6 +101,7 @@ export interface AttendanceCourseOption {
   lecture: TeachingSlot;
   groupType: GroupType | null;
   groups: AttendanceCourseGroup[];
+  resultStatus?: ResultStatus;
 }
 
 export interface InstructorAttendanceCourses {

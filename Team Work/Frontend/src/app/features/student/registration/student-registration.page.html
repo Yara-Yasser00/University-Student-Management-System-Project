@@ -4,6 +4,13 @@
     <button type="button" class="btn-secondary" (click)="load()" data-testid="button-registration-retry">Try again</button>
   } @else if (view(); as v) {
     <app-page-heading [eyebrow]="v.eyebrow" title="Course Registration" description="Choose course groups and check your weekly timetable before saving." />
+    @if (advisor(); as a) {
+      @if (a.decision === decisions.Approved) {
+        <div class="notice notice-info no-print" data-testid="notice-advisor-approved"><svg lucideCheckCircle2 [size]="17"></svg><span>{{ approvedText }}</span></div>
+      } @else if (a.decision === decisions.ChangesRequested) {
+        <div class="notice notice-warn no-print" data-testid="notice-advisor-changes"><svg lucideAlertTriangle [size]="16"></svg><span>{{ changesText }}@if (a.advisorNote) {<span data-testid="text-advisor-note">{{ a.advisorNote }}</span>}</span></div>
+      }
+    }
     <app-info-strip [fields]="v.info" />
     @if (v.closedNotice) {
       <div class="notice notice-warn" data-testid="notice-registration-closed"><svg lucideAlertTriangle [size]="16"></svg><span>{{ v.closedNotice }}</span></div>
@@ -58,7 +65,7 @@
                     @if (!row.options.length) {
                       <span class="muted-cell">—</span>
                     } @else {
-                      <select #groupSelect class="field student-group-select" [attr.aria-label]="row.ariaLabel" (change)="changeGroup(row.course, groupSelect.value, groupSelect)" [attr.data-testid]="'select-group-' + row.testCode">
+                      <select #groupSelect class="field student-group-select" [disabled]="!regOpen()" [attr.aria-label]="row.ariaLabel" (change)="changeGroup(row.course, groupSelect.value, groupSelect)" [attr.data-testid]="'select-group-' + row.testCode">
                         @for (option of row.options; track option.id) {
                           <option [value]="option.id" [disabled]="option.disabled" [selected]="option.selected">{{ option.label }}</option>
                         }

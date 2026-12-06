@@ -132,7 +132,7 @@ export class CourseFormDialog implements OnInit {
     const record = this.record();
     const fail = (error: unknown) => {
       this.saving.set(false);
-      if (isApiError(error) && error.status === 400 && error.fieldErrors && Object.keys(error.fieldErrors).length) {
+      if (isApiError(error) && (error.status === 400 || error.status === 409) && error.fieldErrors && Object.keys(error.fieldErrors).length) {
         const { fields, notice } = splitFieldErrors(error.fieldErrors, PLACED_KEYS);
         this.fieldErrors.set(fields);
         this.error.set(notice);

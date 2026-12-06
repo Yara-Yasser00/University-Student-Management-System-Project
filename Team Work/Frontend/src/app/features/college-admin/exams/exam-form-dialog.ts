@@ -154,7 +154,7 @@ export class ExamFormDialog implements OnInit {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        if (isApiError(error) && error.status === 400 && error.fieldErrors && Object.keys(error.fieldErrors).length) {
+        if (isApiError(error) && (error.status === 400 || error.status === 409) && error.fieldErrors && Object.keys(error.fieldErrors).length) {
           const { fields, notice } = splitFieldErrors(error.fieldErrors, PLACED);
           this.fieldErrors.set(fields);
           this.error.set(notice);

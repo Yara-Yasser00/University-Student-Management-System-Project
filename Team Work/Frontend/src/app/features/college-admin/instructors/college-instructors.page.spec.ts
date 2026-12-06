@@ -6,12 +6,13 @@ import { CollegeInstructorsPage, INSTRUCTORS_LOAD_ERROR, instructorToggleText } 
 import { NATIONAL_ID_INVALID_MESSAGE, NATIONAL_ID_REQUIRED_MESSAGE, NATIONAL_ID_TAKEN_MESSAGE } from '../testing/mock-college-admin.handlers';
 import { NAME_TITLE_MESSAGE } from '../college-format';
 import { INSTRUCTOR_REQUIRED_MESSAGE } from './instructor-form-dialog';
+import { NAME_AR_INVALID, NAME_EN_INVALID } from '../../../shared/format/contact-rules';
 
 function fillInstructor(type: (testId: string, value: string) => void): void {
   type('input-instructor-name-en', 'Rania Fouad');
   type('input-instructor-name-ar', 'رانيا فؤاد');
   type('input-instructor-national-id', '28001011234568');
-  type('input-instructor-mobile', '+20 100 111 2222');
+  type('input-instructor-mobile', '01001112222');
 }
 
 const instructorRows = (element: HTMLElement) => [...element.querySelectorAll('[data-testid^="row-instructor-"]')];
@@ -120,7 +121,7 @@ describe('CollegeInstructorsPage', () => {
     const before = api.callsTo('GET', '/college/instructors').length;
     click('button-save-instructor');
     const body = api.callsTo('POST', '/college/instructors')[0].body as object;
-    expect(body).toEqual({ nameEn: 'Rania Fouad', nameAr: 'رانيا فؤاد', nationalID: '28001011234568', mobile: '+20 100 111 2222', departmentID: 4, academicRank: 'Lecturer', specialization: null });
+    expect(body).toEqual({ nameEn: 'Rania Fouad', nameAr: 'رانيا فؤاد', nationalID: '28001011234568', mobile: '01001112222', departmentID: 4, academicRank: 'Lecturer', specialization: null });
     expect(id('modal-instructor')).toBeNull();
     expect(text('text-created-name')).toBe('Rania Fouad');
     expect(text('text-created-login-id')).toBe('INS-0097');
@@ -237,5 +238,21 @@ describe('CollegeInstructorsPage', () => {
   it('403 shows the API message', () => {
     const { text } = render({ prepare: (api) => api.fail(/^\/college\/instructors$/, FORBIDDEN) });
     expect(text('text-instructors-error')).toBe('College Admins only.');
+  });
+
+  it('F10.2 C1: Add refuses an English name in Arabic letters and an Arabic name in Latin letters', () => {
+    const { click, text, type, api } = render();
+    click('button-add-instructor');
+    fillInstructor(type);
+    type('input-instructor-name-en', 'رانيا فؤاد');
+    type('input-instructor-name-ar', 'Rania Fouad');
+    click('button-save-instructor');
+    expect(text('error-nameEn')).toBe(NAME_EN_INVALID);
+    expect(text('error-nameAr')).toBe(NAME_AR_INVALID);
+    expect(api.callsTo('POST', '/college/instructors')).toEqual([]);
+    type('input-instructor-name-en', 'Rania Fouad');
+    type('input-instructor-name-ar', 'رانيا فؤاد');
+    click('button-save-instructor');
+    expect(api.callsTo('POST', '/college/instructors').length).toBe(1);
   });
 });

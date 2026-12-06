@@ -227,6 +227,76 @@ describe('InstructorGradebookPage', () => {
     expect(names()).toHaveLength(3);
   });
 
+  describe('F10.2 D1: Show missing only keeps the row while typing', () => {
+    const typeKeys = (field: HTMLInputElement, fixture: ReturnType<typeof render>['fixture'], value: string) => {
+      field.focus();
+      for (let index = 1; index <= value.length; index++) {
+        field.value = value.slice(0, index);
+        field.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      }
+    };
+
+    it('typing 45 in the last missing box keeps the focus and the full value', () => {
+      const { id, click, names, fixture, type } = render();
+      click('button-toggle-missing');
+      type('input-grade-oral-ST-3', '8');
+      const final = id<HTMLInputElement>('input-grade-final-ST-3')!;
+      typeKeys(final, fixture, '45');
+      expect(final.isConnected).toBe(true);
+      expect(document.activeElement).toBe(final);
+      expect(id<HTMLInputElement>('input-grade-final-ST-3')).toBe(final);
+      expect(final.value).toBe('45');
+      expect(names()).toEqual(['Farida Amr', 'Habiba Sherif']);
+      expect(id('text-total-ST-3')?.textContent).toBe('82');
+    });
+
+    it('a complete row leaves the list when the focus leaves the row, not while moving inside it', () => {
+      const { id, click, names, fixture, type } = render();
+      click('button-toggle-missing');
+      type('input-grade-oral-ST-3', '8');
+      const final = id<HTMLInputElement>('input-grade-final-ST-3')!;
+      typeKeys(final, fixture, '45');
+      const oral = id<HTMLInputElement>('input-grade-oral-ST-3')!;
+      final.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: oral }));
+      fixture.detectChanges();
+      expect(names()).toEqual(['Farida Amr', 'Habiba Sherif']);
+      final.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+      fixture.detectChanges();
+      expect(names()).toEqual(['Farida Amr']);
+    });
+
+    it('with the filter off nothing is kept or hidden', () => {
+      const { id, names, fixture } = render();
+      const final = id<HTMLInputElement>('input-grade-final-ST-2')!;
+      typeKeys(final, fixture, '45');
+      final.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+      fixture.detectChanges();
+      expect(names()).toHaveLength(3);
+    });
+  });
+
+  describe('F10.2 D2: Returned course signal (optional resultStatus)', () => {
+    const optionTexts = (element: HTMLElement) => [...element.querySelectorAll<HTMLOptionElement>('[data-testid="select-grade-course"] option')].map((option) => option.textContent?.trim());
+
+    it('with the field: the Returned course ends with " · Returned" and opens first', () => {
+      const courses = coursesSample();
+      courses.courses = courses.courses.map((item) => ({ ...item, resultStatus: item.offeringID === 315 ? 'Returned' as const : 'Draft' as const }));
+      const { element, id } = render({ courses });
+      expect(optionTexts(element)[1]).toBe('CS 315 · Operating Systems (Junior) · Returned');
+      expect(optionTexts(element).filter((item) => item?.endsWith(' · Returned'))).toHaveLength(1);
+      expect(id<HTMLSelectElement>('select-grade-course')!.value).toBe('315');
+      expect(id('notice-grades-returned') ?? element.querySelector('.notice-warn')).not.toBeNull();
+    });
+
+    it('without the field: no label and the first course opens, as today', () => {
+      const { element, id } = render();
+      expect(optionTexts(element)[0]).toBe('IS 301 · Database Systems (Junior)');
+      expect(optionTexts(element).some((item) => item?.includes('Returned'))).toBe(false);
+      expect(id<HTMLSelectElement>('select-grade-course')!.value).toBe('301');
+    });
+  });
+
   it('an out-of-range mark or two decimal places: "0–max" or (F9) the one-decimal sentence, the invalid pill, Save draft disabled', () => {
     const { element, id, text, type } = render();
     type('input-grade-final-ST-1', '55');

@@ -69,7 +69,7 @@
   <div class="ca-form-grid">
     @for (item of guardianFields; track item.key) {
       <app-field [label]="item.label">
-        <input class="field" [type]="item.type" [attr.step]="item.key === 'previousScore' ? '0.1' : null" [attr.inputmode]="item.type === 'number' ? 'decimal' : null" [value]="form()[item.key]" (input)="set(item.key, $any($event.target).value)" [attr.data-testid]="'input-student-' + item.key" />
+        <input class="field" [type]="item.type" [attr.step]="item.key === 'previousScore' ? '0.01' : null" [attr.min]="item.key === 'previousScore' ? '0' : null" [attr.max]="item.key === 'previousScore' ? '100' : null" [attr.inputmode]="item.type === 'number' ? 'decimal' : null" [value]="form()[item.key]" (input)="set(item.key, $any($event.target).value)" [attr.data-testid]="'input-student-' + item.key" />
         @if (fieldErrors()[item.key]; as message) { <span class="field-error" [attr.data-testid]="'error-' + item.key">{{ message }}</span> }
       </app-field>
     }

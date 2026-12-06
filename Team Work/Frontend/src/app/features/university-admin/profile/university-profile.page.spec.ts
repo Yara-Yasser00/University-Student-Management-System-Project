@@ -19,9 +19,9 @@ describe('UniversityProfilePage', () => {
 
   it('saves the three contact fields', () => {
     const { type, click, api, id } = render();
-    expect(id<HTMLInputElement>('input-admin-mobile')!.value).toBe('+20 100 555 1840');
-    type('input-admin-mobile', '+20 100 000 0001');
+    expect(id<HTMLInputElement>('input-admin-mobile')!.value).toBe('01005551840');
+    type('input-admin-mobile', '01000000001');
     click('button-save-profile');
-    expect(api.callsTo('PUT', '/me/contact')[0].body).toEqual({ mobile: '+20 100 000 0001', emergencyName: 'Laila Abbas', emergencyPhone: '+20 122 640 1187' });
+    expect(api.callsTo('PUT', '/me/contact')[0].body).toEqual({ mobile: '01000000001', emergencyName: 'Laila Abbas', emergencyPhone: '01226401187' });
   });
 });

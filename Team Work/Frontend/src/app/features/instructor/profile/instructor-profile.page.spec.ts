@@ -85,7 +85,7 @@ describe('InstructorProfilePage', () => {
     const { id, rows } = render();
     expect(rows('Contact Information')).toEqual([['University Email', 'amr.nassar@hurghada.edu']]);
     expect(['mobile', 'office', 'emergency-contact', 'emergency-phone'].map((key) => [id<HTMLInputElement>(`input-instructor-${key}`)!.value, id(`input-instructor-${key}`)!.getAttribute('maxlength')])).toEqual([
-      ['+20 100 338 4472', '20'], ['Faculty Building B · Room 214', '50'], ['Heba Nassar', '150'], ['+20 111 482 9930', '20'],
+      ['01003384472', '20'], ['Faculty Building B · Room 214', '50'], ['Heba Nassar', '150'], ['01114829930', '20'],
     ]);
   });
 
@@ -99,12 +99,12 @@ describe('InstructorProfilePage', () => {
 
   it('sends blank optional fields as null; 204 shows "Saved" and updates the side card', () => {
     const { type, save, id, q } = render();
-    type('input-instructor-mobile', ' +20 100 000 0000 ');
+    type('input-instructor-mobile', ' 01000000000 ');
     type('input-instructor-office', '  ');
     save();
-    expect(saved).toEqual([{ mobile: '+20 100 000 0000', office: null, emergencyName: 'Heba Nassar', emergencyPhone: '+20 111 482 9930' }]);
+    expect(saved).toEqual([{ mobile: '01000000000', office: null, emergencyName: 'Heba Nassar', emergencyPhone: '01114829930' }]);
     expect(id('button-save-profile')?.textContent?.trim()).toBe('Saved');
-    expect(q('.profile-contact')?.textContent).toContain('+20 100 000 0000');
+    expect(q('.profile-contact')?.textContent).toContain('01000000000');
   });
 
   it('400 validation_error shows the field errors under the fields', () => {
@@ -125,8 +125,8 @@ describe('InstructorProfilePage', () => {
     expect(id('tag-contact-locked')?.textContent?.trim()).toBe('Contact editing disabled by the University Admin');
     expect(id('input-instructor-mobile')).toBeNull();
     expect(rows('Contact Information')).toEqual([
-      ['University Email', 'amr.nassar@hurghada.edu'], ['Mobile', '+20 100 338 4472'], ['Office', 'Faculty Building B · Room 214'],
-      ['Emergency Contact', 'Heba Nassar'], ['Emergency Phone', '+20 111 482 9930'],
+      ['University Email', 'amr.nassar@hurghada.edu'], ['Mobile', '01003384472'], ['Office', 'Faculty Building B · Room 214'],
+      ['Emergency Contact', 'Heba Nassar'], ['Emergency Phone', '01114829930'],
     ]);
     expect(section('Contact Information').querySelector('.controlled-tag')?.textContent?.trim()).toBe('Read only');
   });

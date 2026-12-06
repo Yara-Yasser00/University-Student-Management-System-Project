@@ -190,6 +190,15 @@ export function conflictBannerText(count: number): string {
   return `${count} conflict${count === 1 ? '' : 's'} must be fixed before publishing:`;
 }
 
+export function examConflictsRefusal(error: unknown, fallback: string): string {
+  const text = writeError(error, fallback);
+  if (!isApiError(error) || error.code !== 'conflicts_exist' || !Array.isArray(error.conflicts)) return text;
+  const lines = (error.conflicts as unknown as { message?: unknown }[])
+    .map((item) => (typeof item?.message === 'string' ? item.message.trim() : ''))
+    .filter((line, index, all) => line && line !== text && all.indexOf(line) === index);
+  return [text, ...lines].join(' ');
+}
+
 export function conflictCodes(conflicts: readonly ExamConflict[]): Set<string> {
   return new Set(conflicts.flatMap((item) => (item.second ? [item.first, item.second] : [item.first])));
 }

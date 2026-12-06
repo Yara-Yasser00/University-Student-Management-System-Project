@@ -10,6 +10,7 @@ import { ProfileSummary } from '../../../shared/profile-summary/profile-summary'
 import { StudentService } from '../student.service';
 import { initials } from '../../../layout/display-name';
 import { collegeImages, departmentLabel, display, longDate } from '../student-format';
+import { ContactRule, ruleErrors } from '../../../shared/format/contact-rules';
 
 export const PROFILE_LOAD_ERROR = 'Cannot load your profile. Try again in a moment.';
 export const PROFILE_SAVE_ERROR = 'Could not save your contact details. Try again in a moment.';
@@ -160,6 +161,13 @@ export class StudentProfilePage {
     const errors: Partial<Record<ContactKey, string>> = {};
     if (!form.mobile.trim()) errors.mobile = MOBILE_REQUIRED;
     if (!form.city.trim()) errors.city = CITY_REQUIRED;
+    const formatErrors = ruleErrors(form, {
+      mobile: ContactRule.Mobile,
+      homePhone: ContactRule.Phone,
+      city: ContactRule.City,
+      emergencyPhone: ContactRule.Mobile,
+    });
+    for (const [key, message] of Object.entries(formatErrors) as [ContactKey, string][]) errors[key] ??= message;
     this.fieldErrors.set(errors);
     this.saveError.set('');
     if (Object.keys(errors).length) return;

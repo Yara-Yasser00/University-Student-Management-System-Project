@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { LucideAlertTriangle, LucideBookOpen, LucideCheckCircle2, LucideLockKeyhole, LucideSave, LucideSearch, LucideSend, LucideUsers } from '@lucide/angular';
 import { switchMap } from 'rxjs';
 import { isApiError } from '../../../core/api/api-error';
-import { GRADE_KEYS, GradeKey, GradeMarks, Gradebook, GradebookStatus, InstructorAttendanceCourses, termLabel, usedGradeKeys } from '../../../models';
+import { AttendanceCourseOption, GRADE_KEYS, GradeKey, GradeMarks, Gradebook, GradebookStatus, InstructorAttendanceCourses, ResultStatus, termLabel, usedGradeKeys } from '../../../models';
 import { DeprivedTag } from '../../../shared/deprived-tag/deprived-tag';
 import { EmptyState } from '../../../shared/empty-state/empty-state';
 import { letterResultClass, passedLabel } from '../../../shared/format/grading-format';
@@ -52,6 +52,7 @@ export class InstructorGradebookPage {
   protected readonly query = signal('');
   protected readonly groupFilter = signal('all');
   protected readonly onlyMissing = signal(false);
+  private readonly typingRows = signal<ReadonlySet<number>>(new Set());
   protected readonly message = signal('');
   protected readonly actionError = signal('');
   protected readonly fieldErrors = signal<ReadonlyMap<string, string>>(new Map());
@@ -132,7 +133,8 @@ export class InstructorGradebookPage {
     const text = this.query().toLowerCase();
     const group = this.groupFilter();
     const onlyMissing = this.onlyMissing();
-    return this.allRows().filter((row) => (group === 'all' || String(row.groupNumber) === group) && (!onlyMissing || row.missing > 0) && `${row.nameEn} ${row.loginID}`.toLowerCase().includes(text));
+    const typing = this.typingRows();
+    return this.allRows().filter((row) => (group === 'all' || String(row.groupNumber) === group) && (!onlyMissing || row.missing > 0 || typing.has(row.enrollmentID)) && `${row.nameEn} ${row.loginID}`.toLowerCase().includes(text));
   });
 
   protected readonly missing = computed(() => this.allRows().reduce((sum, row) => sum + row.missing, 0));
@@ -157,7 +159,7 @@ export class InstructorGradebookPage {
       next: (data) => {
         this.courses.set(data);
         this.loading.set(false);
-        const first = data.courses[0];
+        const first = data.courses.find((item) => item.resultStatus === ResultStatus.Returned) ?? data.courses[0];
         if (first) this.selectCourse(first.offeringID);
       },
       error: (error: unknown) => {
@@ -175,6 +177,7 @@ export class InstructorGradebookPage {
     this.offeringID.set(offeringID);
     this.groupFilter.set('all');
     this.onlyMissing.set(false);
+    this.typingRows.set(new Set());
     this.message.set('');
     this.actionError.set('');
     this.fieldErrors.set(new Map());
@@ -213,6 +216,22 @@ export class InstructorGradebookPage {
 
   protected toggleMissing(): void {
     this.onlyMissing.update((value) => !value);
+    this.typingRows.set(new Set());
+  }
+
+  protected courseOptionText(item: AttendanceCourseOption): string {
+    const text = `${item.courseCode} · ${item.courseName} (${item.level})`;
+    return item.resultStatus === ResultStatus.Returned ? `${text} · Returned` : text;
+  }
+
+  protected leaveRow(enrollmentID: number, event: FocusEvent): void {
+    const row = (event.currentTarget as HTMLElement | null) ?? null;
+    const next = event.relatedTarget as Node | null;
+    if (row && next && row.contains(next)) return;
+    if (!this.typingRows().has(enrollmentID)) return;
+    const rows = new Set(this.typingRows());
+    rows.delete(enrollmentID);
+    this.typingRows.set(rows);
   }
 
   protected update(enrollmentID: number, key: GradeKey, event: Event): void {
@@ -223,6 +242,7 @@ export class InstructorGradebookPage {
     const input = event.target as HTMLInputElement;
     const value = markFromInput(input.value, input.validity?.badInput ?? false, current[key]);
     if (value === current[key]) return;
+    if (this.onlyMissing() && !this.typingRows().has(enrollmentID)) this.typingRows.set(new Set([...this.typingRows(), enrollmentID]));
     const next = new Map(this.marks());
     next.set(enrollmentID, { ...current, [key]: value });
     this.marks.set(next);
@@ -298,6 +318,7 @@ export class InstructorGradebookPage {
     this.query.set('');
     this.groupFilter.set('all');
     this.onlyMissing.set(true);
+    this.typingRows.set(new Set());
   }
 
   protected confirmSubmit(): void {

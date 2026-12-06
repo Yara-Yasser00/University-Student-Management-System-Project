@@ -152,7 +152,7 @@ export const MOCK_STUDENT_PROFILE_VALUES = {
   nationalIDMasked: mockMaskedNationalID('30405181234567'),
   guardianName: 'Khaled Hassan',
   guardianOccupation: 'Civil Engineer',
-  guardianMobile: '+20 102 221 7803',
+  guardianMobile: '01022217803',
   certificateType: 'General Secondary – Mathematics',
   schoolName: 'Al Safwa Language School',
   graduationYear: 2021,
@@ -161,12 +161,12 @@ export const MOCK_STUDENT_PROFILE_VALUES = {
 } as const;
 
 export const MOCK_STUDENT_CONTACT = {
-  mobile: '+20 106 442 9081',
+  mobile: '01064429081',
   address: '14 El-Horreya Avenue',
   city: 'Alexandria',
   homePhone: '+20 3 555 0148',
   emergencyName: 'Khaled Hassan',
-  emergencyPhone: '+20 102 221 7803',
+  emergencyPhone: '01022217803',
 } as const;
 
 export interface MockCreditLoadRule {

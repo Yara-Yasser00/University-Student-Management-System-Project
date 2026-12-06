@@ -151,3 +151,11 @@ export const StudentActivityType = {
 } as const;
 export type StudentActivityType = (typeof StudentActivityType)[keyof typeof StudentActivityType];
 
+
+export const NotificationType = {
+  RegistrationForm: 'RegistrationForm',
+  Results: 'Results',
+  GradeCorrection: 'GradeCorrection',
+  General: 'General',
+} as const;
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];

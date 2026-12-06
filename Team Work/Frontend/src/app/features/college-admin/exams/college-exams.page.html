@@ -66,7 +66,7 @@
                       <span class="ins-muted">Not assigned</span>
                     }
                   </td>
-                  <td><button class="icon-button" [attr.aria-label]="'Edit ' + row.exam.courseCode + ' exam'" [attr.title]="'Edit ' + row.exam.courseCode + ' exam'" (click)="openEdit(row.exam)" [attr.data-testid]="'button-edit-exam-' + row.exam.examID"><svg lucidePencil [size]="15"></svg></button></td>
+                  <td>@if (row.exam.completed) {<button class="icon-button" type="button" disabled [attr.aria-label]="completedTitle" [attr.title]="completedTitle" [attr.data-testid]="'button-locked-exam-' + row.exam.examID"><svg lucideLockKeyhole [size]="15"></svg></button>} @else {<button class="icon-button" [attr.aria-label]="'Edit ' + row.exam.courseCode + ' exam'" [attr.title]="'Edit ' + row.exam.courseCode + ' exam'" (click)="openEdit(row.exam)" [attr.data-testid]="'button-edit-exam-' + row.exam.examID"><svg lucidePencil [size]="15"></svg></button>}</td>
                 </tr>
               }
             </tbody>

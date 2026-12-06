@@ -32,7 +32,7 @@ describe('CollegeProfilePage', () => {
   it('has the three contact inputs with their lengths, always editable', () => {
     const { id } = render();
     expect(['mobile', 'emergency-contact', 'emergency-phone'].map((key) => [id<HTMLInputElement>(`input-admin-${key}`)!.value, id(`input-admin-${key}`)!.getAttribute('maxlength'), id<HTMLInputElement>(`input-admin-${key}`)!.disabled])).toEqual([
-      ['+20 102 884 6031', '20', false], ['Mohamed Adel', '150', false], ['+20 100 912 4410', '20', false],
+      ['01028846031', '20', false], ['Mohamed Adel', '150', false], ['01009124410', '20', false],
     ]);
   });
 
@@ -46,22 +46,24 @@ describe('CollegeProfilePage', () => {
 
   it('saves the contact: blank optional fields as null, "Saved" and the side card updates', () => {
     const { type, click, text, api, element } = render();
-    type('input-admin-mobile', ' +20 100 000 0000 ');
+    type('input-admin-mobile', ' 01000000000 ');
     type('input-admin-emergency-contact', ' ');
     click('button-save-profile');
-    expect(api.callsTo('PUT', '/me/contact').map((call) => call.body)).toEqual([{ mobile: '+20 100 000 0000', emergencyName: null, emergencyPhone: '+20 100 912 4410' }]);
+    expect(api.callsTo('PUT', '/me/contact').map((call) => call.body)).toEqual([{ mobile: '01000000000', emergencyName: null, emergencyPhone: '01009124410' }]);
     expect(text('button-save-profile')).toBe('Saved');
-    expect(element.querySelector('.profile-summary')?.textContent).toContain('+20 100 000 0000');
+    expect(element.querySelector('.profile-summary')?.textContent).toContain('01000000000');
     expect(adminContactBody({ mobile: 'a', emergencyName: '', emergencyPhone: '' })).toEqual({ mobile: 'a', emergencyName: null, emergencyPhone: null });
   });
 
   it('400 shows the API field errors; another failure shows the save error', () => {
     const { type, click, text, api } = render();
-    type('input-admin-emergency-phone', '1'.repeat(25));
+    api.fail(/^\/me\/contact$/, { status: 400, code: 'validation_error', message: 'Check the fields.', fieldErrors: { emergencyPhone: 'Emergency Phone must be 20 characters or fewer.' } });
+    type('input-admin-emergency-phone', '01012345678');
     click('button-save-profile');
     expect(text('error-input-admin-emergency-phone')).toBe('Emergency Phone must be 20 characters or fewer.');
+    api.clear();
     api.fail(/^\/me\/contact$/);
-    type('input-admin-emergency-phone', '1');
+    type('input-admin-emergency-phone', '01012345679');
     click('button-save-profile');
     expect(text('text-college-profile-save-error')).toBe(COLLEGE_PROFILE_SAVE_ERROR);
   });

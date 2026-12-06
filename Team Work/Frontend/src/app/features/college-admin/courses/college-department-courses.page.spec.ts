@@ -293,4 +293,47 @@ describe('CollegeDepartmentCoursesPage', () => {
     click('button-save-course');
     expect(text('text-course-error')).toBe(PERMISSION_OFF_SENTENCES['college.manageCourses']!);
   });
+
+  describe('F10.2 I: API refusals stay visible', () => {
+    const TERM_LOCKED = { status: 409, code: 'term_locked', message: 'The term is locked. Courses cannot change now.' };
+
+    it('Add: a 409 term_locked shows its message in the pop-up, keeps it open and adds no row', () => {
+      const { click, type, text, id, element } = render('2', { prepare: (api) => api.fail(/^\/college\/courses$/, TERM_LOCKED) });
+      const before = rows(element).length;
+      click('button-add-course');
+      type('input-course-code', 'IS 360');
+      type('input-course-name', 'Cloud Systems');
+      click('button-save-course');
+      expect(text('text-course-error')).toBe(TERM_LOCKED.message);
+      expect(id('modal-course')).not.toBeNull();
+      expect(rows(element).length).toBe(before);
+    });
+
+    it('Edit: a 409 term_locked shows its message in the pop-up and keeps it open', () => {
+      const { click, text, id } = render('2', { prepare: (api) => api.fail(/^\/college\/courses\/\d+$/, TERM_LOCKED) });
+      click(`button-edit-course-${idOf('IS 301')}`);
+      click('button-save-course');
+      expect(text('text-course-error')).toBe(TERM_LOCKED.message);
+      expect(id('modal-course')).not.toBeNull();
+    });
+
+    it('a 409 with fieldErrors.code shows under the Code input; an unknown key shows in the pop-up', () => {
+      const { click, type, text } = render('2', { prepare: (api) => api.fail(/^\/college\/courses$/, { status: 409, code: 'course_code_taken', message: 'Check the highlighted fields.', fieldErrors: { code: 'The course code is already used.', term: 'The term is locked.' } }) });
+      click('button-add-course');
+      type('input-course-code', 'IS 360');
+      type('input-course-name', 'Cloud Systems');
+      click('button-save-course');
+      expect(text('error-code')).toBe('The course code is already used.');
+      expect(text('text-course-error')).toBe('The term is locked.');
+    });
+
+    it('a 409 on the status switch shows its message in the notice and keeps the status', () => {
+      const { click, text, api, element } = render('2', { prepare: (fake) => fake.fail(/^\/college\/courses\/\d+\/(activate|deactivate)$/, TERM_LOCKED) });
+      click(`button-toggle-course-${idOf('IS 301')}`);
+      click('button-confirm');
+      expect(api.calls.some((call) => call.method === 'POST')).toBe(true);
+      expect(text('dialog-notice')).toContain(TERM_LOCKED.message);
+      expect(cells(element, 'IS 301')[6]).toBe('Active');
+    });
+  });
 });

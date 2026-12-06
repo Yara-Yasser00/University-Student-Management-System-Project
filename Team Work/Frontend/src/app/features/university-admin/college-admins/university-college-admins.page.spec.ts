@@ -16,7 +16,7 @@ describe('UniversityCollegeAdminsPage', () => {
     expect(lastQuery(api)).toEqual({ pageSize: '200' });
     expect(text('text-admin-count')).toBe('5 admins');
     expect(all('th').map((th) => th.textContent)).toEqual(['College Admin', 'College', 'Email', 'Mobile', 'Last sign-in', 'Status', 'Actions']);
-    expect(cells(element.querySelector('[data-testid="row-admin-ADM-EDU-004"]')).slice(0, 4)).toEqual(['Mohamed FathyADM-EDU-004', 'Faculty of Education', 'mohamed.fathy@hurghada.edu', '+20 100 417 2290']);
+    expect(cells(element.querySelector('[data-testid="row-admin-ADM-EDU-004"]')).slice(0, 4)).toEqual(['Mohamed FathyADM-EDU-004', 'Faculty of Education', 'mohamed.fathy@hurghada.edu', '01004172290']);
     expect(text('text-last-sign-in-ADM-EDU-004')).toBe('Today, 08:40');
     expect(text('text-last-sign-in-ADM-ALS-007')).toBe('Yesterday, 14:05');
     expect(text('text-last-sign-in-ADM-SCI-003')).toBe('08 Oct 2026');
@@ -72,7 +72,7 @@ describe('UniversityCollegeAdminsPage', () => {
     const { click, type, text } = render();
     click('button-add-admin');
     type('input-admin-name-en', 'Nadia Fawzy');
-    type('input-admin-mobile', '+20 100 000 1111');
+    type('input-admin-mobile', '01000001111');
     click('button-save-admin');
     expect(text('error-nationalID')).toBe(NATIONAL_ID_REQUIRED_MESSAGE);
     expect(text('error-nameAr')).toBe(ARABIC_NAME_MESSAGE);
@@ -87,12 +87,12 @@ describe('UniversityCollegeAdminsPage', () => {
     type('input-admin-name-en', 'Nadia Fawzy');
     type('input-admin-name-ar', 'نادية فوزي');
     type('input-admin-national-id', '28501011234561');
-    type('input-admin-mobile', '+20 100 000 1111');
+    type('input-admin-mobile', '01000001111');
     select('select-admin-college', 'EDU');
     click('button-save-admin');
     expect(text('error-collegeCode')).toBe(collegeHasAdminMessage('Faculty of Education', 'Mohamed Fathy'));
     expect(universityState.admins.length).toBe(5);
-    expect(api.callsTo('POST', '/university/college-admins')[0].body).toEqual({ nameEn: 'Nadia Fawzy', nameAr: 'نادية فوزي', nationalID: '28501011234561', mobile: '+20 100 000 1111', collegeCode: 'EDU' });
+    expect(api.callsTo('POST', '/university/college-admins')[0].body).toEqual({ nameEn: 'Nadia Fawzy', nameAr: 'نادية فوزي', nationalID: '28501011234561', mobile: '01000001111', collegeCode: 'EDU' });
   });
 
   it('Add for TH: Account created with the Login ID, the list reloads, the password is gone after Done', () => {
@@ -101,7 +101,7 @@ describe('UniversityCollegeAdminsPage', () => {
     type('input-admin-name-en', 'Nadia Fawzy');
     type('input-admin-name-ar', 'نادية فوزي');
     type('input-admin-national-id', '28501011234561');
-    type('input-admin-mobile', '+20 100 000 1111');
+    type('input-admin-mobile', '01000001111');
     select('select-admin-college', 'TH');
     click('button-save-admin');
     expect(id('dialog-admin-form')).toBeNull();
@@ -124,7 +124,7 @@ describe('UniversityCollegeAdminsPage', () => {
     expect(id<HTMLSelectElement>('select-admin-college')!.value).toBe('ALS');
     select('select-admin-college', 'SCI');
     click('button-save-admin');
-    expect(api.callsTo('PUT', '/university/college-admins/204')[0].body).toEqual({ nameEn: 'Rania Samir', nameAr: 'رانيا سمير', mobile: '+20 101 655 3108', collegeCode: 'SCI' });
+    expect(api.callsTo('PUT', '/university/college-admins/204')[0].body).toEqual({ nameEn: 'Rania Samir', nameAr: 'رانيا سمير', mobile: '01016553108', collegeCode: 'SCI' });
     expect(text('error-collegeCode')).toBe(collegeHasAdminMessage('Faculty of Science', 'Hossam Galal'));
     select('select-admin-college', 'TH');
     click('button-save-admin');

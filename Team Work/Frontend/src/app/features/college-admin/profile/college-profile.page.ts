@@ -10,6 +10,7 @@ import { ProfileSummary } from '../../../shared/profile-summary/profile-summary'
 import { profileDate } from '../../instructor/instructor-format';
 import { CollegeAdminService } from '../college-admin.service';
 import { loadError } from '../college-format';
+import { ContactRule, ruleErrors } from '../../../shared/format/contact-rules';
 
 export const COLLEGE_PROFILE_LOAD_ERROR = 'Cannot load your profile. Try again in a moment.';
 export const COLLEGE_PROFILE_SAVE_ERROR = 'Could not save your contact details. Try again in a moment.';
@@ -113,6 +114,8 @@ export class CollegeProfilePage {
     const form = this.form();
     const errors: Partial<Record<ContactKey, string>> = {};
     if (!form.mobile.trim()) errors.mobile = MOBILE_REQUIRED;
+    const formatErrors = ruleErrors(form, { mobile: ContactRule.Mobile, emergencyPhone: ContactRule.Mobile });
+    for (const [key, message] of Object.entries(formatErrors) as [ContactKey, string][]) errors[key] ??= message;
     this.fieldErrors.set(errors);
     this.saveError.set('');
     if (Object.keys(errors).length) return;

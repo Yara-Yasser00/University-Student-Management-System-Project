@@ -3,9 +3,10 @@ import { Router, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { PermissionsService } from '../../../core/auth/permissions.service';
 import { TermService } from '../../../core/term/term.service';
-import { ApiError, PermissionKey, RegistrationView } from '../../../models';
+import { AdvisorDecision, ApiError, PermissionKey, RegistrationView } from '../../../models';
 import { sampleView } from './registration.testing';
 import { REGISTRATION_LOAD_ERROR, SAVED_TEXT, StudentRegistrationPage } from './student-registration.page';
+import { DECISION_APPROVED_TEXT, DECISION_CHANGES_TEXT } from '../registration-form/student-registration-form.page';
 import { StudentRegistrationService } from './student-registration.service';
 
 const TAIL = 'You can view courses, but adding, removing and saving are disabled.';
@@ -18,9 +19,14 @@ describe('StudentRegistrationPage', () => {
     remove: ReturnType<typeof vi.fn>;
     changeGroup: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    getRegistrationForm: ReturnType<typeof vi.fn>;
   };
 
-  function render(options: { views?: RegistrationView[]; permissionOff?: boolean; loadFails?: boolean } = {}) {
+  type AdvisorAnswer = { decision: AdvisorDecision | null; advisorNote: string | null };
+
+  function render(options: { views?: RegistrationView[]; permissionOff?: boolean; loadFails?: boolean; forms?: AdvisorAnswer[]; formFails?: boolean } = {}) {
+    const forms = options.forms ?? [{ decision: null, advisorNote: null }];
+    let formIndex = 0;
     views = options.views ?? [sampleView()];
     let index = 0;
     service = {
@@ -32,6 +38,10 @@ describe('StudentRegistrationPage', () => {
       remove: vi.fn(() => of(undefined)),
       changeGroup: vi.fn(() => of(undefined)),
       save: vi.fn(() => of({ savedAt: '2026-10-12T09:14:00Z', decision: 'AwaitingSignature' })),
+      getRegistrationForm: vi.fn((): Observable<AdvisorAnswer> => {
+        if (options.formFails) return throwError(() => ({ status: 500, code: 'unexpected_response', message: 'x' }));
+        return of({ ...forms[Math.min(formIndex++, forms.length - 1)] });
+      }),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -177,6 +187,36 @@ describe('StudentRegistrationPage', () => {
       expect(text('notice-registration-closed')).toBe(`Registration is closed. ${TAIL}`);
       expect(element.textContent).not.toContain('null');
       expect(element.textContent).not.toContain('Invalid Date');
+    });
+
+    it.each([
+      ['permission off', { permissionOff: true }],
+      ['Scheduled', { views: [withStatus('Scheduled')] }],
+      ['Closed', { views: [withStatus('Closed')] }],
+    ])('F10.2 A1: %s disables every group select', (_name, options) => {
+      const { element } = render(options);
+      const selects = [...element.querySelectorAll<HTMLSelectElement>('.student-group-select')];
+      expect(selects.length).toBeGreaterThan(0);
+      expect(selects.every((select) => select.disabled)).toBe(true);
+    });
+
+    it('F10.2 A1: open keeps every group select enabled', () => {
+      const { element } = render();
+      const selects = [...element.querySelectorAll<HTMLSelectElement>('.student-group-select')];
+      expect(selects.length).toBeGreaterThan(0);
+      expect(selects.some((select) => select.disabled)).toBe(false);
+    });
+
+    it('F10.2 A1: a change event on a locked select opens no conflict, no preview and sends nothing', () => {
+      const { choose, id, element } = render({ views: [withStatus('Closed')] });
+      const before = element.querySelectorAll('.student-timetable-event').length;
+      choose('select-group-IS-330', 3302);
+      choose('select-group-IS-301', 3011);
+      expect(service.changeGroup).not.toHaveBeenCalled();
+      expect(service.add).not.toHaveBeenCalled();
+      expect(element.querySelector('app-conflict-dialog')).toBeNull();
+      expect(element.querySelectorAll('.student-timetable-event').length).toBe(before);
+      expect(id('notice-registration-conflict')).toBeNull();
     });
 
     it('does not send a group change of a registered course while closed', () => {
@@ -391,6 +431,57 @@ describe('StudentRegistrationPage', () => {
       click('button-save-registration');
       click('button-remove-IS-301');
       expect(text('button-save-registration')).toBe('Save Registration');
+    });
+  });
+
+  describe('F10.2 A2: advisor decision', () => {
+    it('Approved shows the approved notice under the heading', () => {
+      const { text, id } = render({ forms: [{ decision: 'Approved', advisorNote: null }] });
+      expect(text('notice-advisor-approved')).toBe(DECISION_APPROVED_TEXT);
+      expect(id('notice-advisor-changes')).toBeNull();
+      expect(id('notice-advisor-approved')!.previousElementSibling?.tagName.toLowerCase()).toBe('app-page-heading');
+    });
+
+    it('ChangesRequested shows the changes notice with the note', () => {
+      const { text, id } = render({ forms: [{ decision: 'ChangesRequested', advisorNote: 'Register CS 101 again.' }] });
+      expect(text('notice-advisor-changes')).toBe(`${DECISION_CHANGES_TEXT}Register CS 101 again.`);
+      expect(text('text-advisor-note')).toBe('Register CS 101 again.');
+      expect(id('notice-advisor-approved')).toBeNull();
+    });
+
+    it('ChangesRequested without a note shows only the sentence', () => {
+      const { text, id } = render({ forms: [{ decision: 'ChangesRequested', advisorNote: null }] });
+      expect(text('notice-advisor-changes')).toBe(DECISION_CHANGES_TEXT);
+      expect(id('text-advisor-note')).toBeNull();
+    });
+
+    it.each([['AwaitingSignature' as const], [null]])('%s shows no advisor notice', (decision) => {
+      const { id } = render({ forms: [{ decision, advisorNote: 'x' }] });
+      expect(id('notice-advisor-approved')).toBeNull();
+      expect(id('notice-advisor-changes')).toBeNull();
+    });
+
+    it('a failing form call keeps the page as today with no notice and no error', () => {
+      const { id, text } = render({ formFails: true });
+      expect(id('notice-advisor-approved')).toBeNull();
+      expect(id('notice-advisor-changes')).toBeNull();
+      expect(id('text-registration-error')).toBeNull();
+      expect(id('notice-registration-action')).toBeNull();
+      expect(text('text-credit-count')).toBe('3 courses · 9 / 21 credit hours');
+    });
+
+    it('reloads the form after Save, so a cleared note disappears', () => {
+      const { click, id } = render({ forms: [{ decision: 'ChangesRequested', advisorNote: 'Fix it.' }, { decision: 'AwaitingSignature', advisorNote: null }] });
+      expect(id('notice-advisor-changes')).not.toBeNull();
+      click('button-save-registration');
+      expect(service.getRegistrationForm).toHaveBeenCalledTimes(2);
+      expect(id('notice-advisor-changes')).toBeNull();
+    });
+
+    it('reloads the form when the page reloads its data', () => {
+      const { click } = render();
+      click('button-remove-IS-301');
+      expect(service.getRegistrationForm).toHaveBeenCalledTimes(2);
     });
   });
 

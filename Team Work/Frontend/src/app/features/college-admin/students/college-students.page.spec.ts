@@ -6,14 +6,15 @@ import { FORBIDDEN, renderCollegePage } from '../college-admin.testing';
 import { CollegeStudentsPage, STUDENTS_LOAD_ERROR, studentToggleText } from './college-students.page';
 import { NATIONAL_ID_INVALID_MESSAGE, NATIONAL_ID_REQUIRED_MESSAGE } from '../testing/mock-college-admin.handlers';
 import { NAME_TITLE_MESSAGE } from '../college-format';
-import { DEPARTMENT_MESSAGE, GENERAL_DIVISION_DEPARTMENT_MESSAGE, STUDENT_REQUIRED_MESSAGE } from './student-form-dialog';
+import { DEPARTMENT_MESSAGE, GENERAL_DIVISION_DEPARTMENT_MESSAGE, PREVIOUS_SCORE_MIN_MESSAGE, PREVIOUS_SCORE_RANGE_MESSAGE, STUDENT_REQUIRED_MESSAGE } from './student-form-dialog';
+import { CITY_INVALID, MOBILE_INVALID, NAME_AR_INVALID, NAME_EN_INVALID } from '../../../shared/format/contact-rules';
 
 function fillStudent(type: (testId: string, value: string) => void): void {
   type('input-student-name-en', 'Nour Hany Saad');
   type('input-student-national-id', '30501011234577');
   type('input-student-name-ar', 'نور هاني سعد');
-  type('input-student-mobile', '+20 100 000 0000');
-  for (const [key, value] of [['guardianName', 'Hany Saad'], ['guardianMobile', '+20 111 000 0000'], ['city', 'Hurghada'], ['certificateType', 'General Secondary Education Certificate'], ['schoolName', 'Hurghada School'], ['graduationYear', '2025'], ['previousScore', '91.5']]) type(`input-student-${key}`, value);
+  type('input-student-mobile', '01000000000');
+  for (const [key, value] of [['guardianName', 'Hany Saad'], ['guardianMobile', '01110000000'], ['city', 'Hurghada'], ['certificateType', 'General Secondary Education Certificate'], ['schoolName', 'Hurghada School'], ['graduationYear', '2025'], ['previousScore', '91.5']]) type(`input-student-${key}`, value);
 }
 
 const studentRows = (element: HTMLElement) => [...element.querySelectorAll('[data-testid^="row-student-"]')];
@@ -186,8 +187,8 @@ describe('CollegeStudentsPage', () => {
     type('input-student-name-en', 'Nour Hany Saad');
     type('input-student-national-id', '30501011234577');
     type('input-student-name-ar', 'نور هاني سعد');
-    type('input-student-mobile', '+20 100 000 0000');
-    for (const [key, value] of [['guardianName', 'Hany Saad'], ['guardianMobile', '+20 111 000 0000'], ['city', 'Hurghada'], ['certificateType', 'General Secondary Education Certificate'], ['schoolName', 'Hurghada School'], ['graduationYear', '2025'], ['previousScore', '91.5']]) type(`input-student-${key}`, value);
+    type('input-student-mobile', '01000000000');
+    for (const [key, value] of [['guardianName', 'Hany Saad'], ['guardianMobile', '01110000000'], ['city', 'Hurghada'], ['certificateType', 'General Secondary Education Certificate'], ['schoolName', 'Hurghada School'], ['graduationYear', '2025'], ['previousScore', '91.5']]) type(`input-student-${key}`, value);
     const before = api.callsTo('GET', '/college/students').length;
     click('button-save-student');
     const posted = api.callsTo('POST', '/college/students');
@@ -250,7 +251,7 @@ describe('CollegeStudentsPage', () => {
     type('input-student-name-en', 'Nour Hany Saad');
     type('input-student-national-id', '30501011234577');
     type('input-student-graduationYear', '1940');
-    type('input-student-previousScore', '101');
+    type('input-student-previousScore', '80.555');
     click('button-save-student');
     expect(text('error-nameAr')).toBe('Enter the Arabic name.');
     expect(text('error-mobile')).toBe('Mobile is required.');
@@ -365,6 +366,134 @@ describe('CollegeStudentsPage', () => {
     expect(text('text-student-form-error')).toBe('The email is already used.');
   });
 
+  describe('F10.2 B and C: checks of the Add and Edit pop-up', () => {
+    const openEdit = (page: ReturnType<typeof render>) => {
+      page.type('input-student-search', MARIAM());
+      page.click('button-edit-student-1');
+    };
+
+    it('the previous score input has min 0, max 100 and step 0.01', () => {
+      const { click, id } = render();
+      click('button-add-student');
+      const input = id<HTMLInputElement>('input-student-previousScore')!;
+      expect([input.getAttribute('min'), input.getAttribute('max'), input.getAttribute('step')]).toEqual(['0', '100', '0.01']);
+    });
+
+    it('Add: 74.99 is refused with the sentence under the input; 75 is sent', () => {
+      const { click, text, type, api } = render();
+      click('button-add-student');
+      fillStudent(type);
+      type('input-student-previousScore', '74.99');
+      click('button-save-student');
+      expect(text('error-previousScore')).toBe(PREVIOUS_SCORE_MIN_MESSAGE);
+      expect(api.callsTo('POST', '/college/students')).toEqual([]);
+      type('input-student-previousScore', '75');
+      click('button-save-student');
+      expect(api.callsTo('POST', '/college/students').length).toBe(1);
+      expect(api.callsTo('POST', '/college/students')[0].body).toMatchObject({ previousScore: 75 });
+    });
+
+    it('Add: 101 is refused', () => {
+      const page = render();
+      page.click('button-add-student');
+      fillStudent(page.type);
+      page.type('input-student-previousScore', '101');
+      page.click('button-save-student');
+      expect(page.text('error-previousScore')).toBe(PREVIOUS_SCORE_RANGE_MESSAGE);
+      expect(page.api.callsTo('POST', '/college/students')).toEqual([]);
+    });
+
+    it('Edit: 101 is refused', () => {
+      const page = render();
+      openEdit(page);
+      page.type('input-student-previousScore', '101');
+      page.click('button-save-student');
+      expect(page.text('error-previousScore')).toBe(PREVIOUS_SCORE_RANGE_MESSAGE);
+      expect(page.api.callsTo('PUT', '/college/students/1')).toEqual([]);
+    });
+
+    it('Edit: 40 has no minimum and is sent', () => {
+      const page = render();
+      openEdit(page);
+      page.type('input-student-previousScore', '40');
+      page.click('button-save-student');
+      expect(page.api.callsTo('PUT', '/college/students/1')[0].body).toMatchObject({ previousScore: 40 });
+    });
+
+    it('the API previousScore message wins under the same input', () => {
+      const { click, text, type, api } = render();
+      api.fail(/^\/college\/students$/, { status: 400, code: 'validation_error', message: 'Check the highlighted fields.', fieldErrors: { previousScore: 'The score must be at least 80.' } });
+      click('button-add-student');
+      fillStudent(type);
+      click('button-save-student');
+      expect(text('error-previousScore')).toBe('The score must be at least 80.');
+    });
+
+    it('Add: wrong Arabic and English names, mobiles and city show their sentences and nothing is sent', () => {
+      const { click, text, type, api } = render();
+      click('button-add-student');
+      fillStudent(type);
+      type('input-student-name-en', 'نور سعد');
+      type('input-student-name-ar', 'Nour Saad');
+      type('input-student-mobile', '0100');
+      type('input-student-guardianMobile', '+20 111 000 0000');
+      type('input-student-city', 'Cairo 5');
+      click('button-save-student');
+      expect(text('error-nameEn')).toBe(NAME_EN_INVALID);
+      expect(text('error-nameAr')).toBe(NAME_AR_INVALID);
+      expect(text('error-mobile')).toBe(MOBILE_INVALID);
+      expect(text('error-guardianMobile')).toBe(MOBILE_INVALID);
+      expect(text('error-city')).toBe(CITY_INVALID);
+      expect(api.callsTo('POST', '/college/students')).toEqual([]);
+    });
+
+    it('an empty English name still shows the first-check sentence', () => {
+      const { click, text, type } = render();
+      click('button-add-student');
+      type('input-student-name-ar', 'Nour');
+      click('button-save-student');
+      expect(text('text-student-form-error')).toBe(STUDENT_REQUIRED_MESSAGE);
+    });
+
+    it('F10.2 update: Edit checks every saved value too; an old +20 mobile is refused until it is fixed', () => {
+      const page = render({
+        prepare: () => {
+          const student = collegeState.students.find((item) => item.studentID === 1)!;
+          student.mobile = '+20 106 442 9081';
+          student.guardianMobile = '+20 102 221 7803';
+        },
+      });
+      openEdit(page);
+      page.type('input-student-city', 'Alexandria');
+      page.click('button-save-student');
+      expect(page.text('error-mobile')).toBe(MOBILE_INVALID);
+      expect(page.text('error-guardianMobile')).toBe(MOBILE_INVALID);
+      expect(page.api.callsTo('PUT', '/college/students/1')).toEqual([]);
+      page.type('input-student-mobile', '01064429081');
+      page.type('input-student-guardianMobile', '01022217803');
+      page.click('button-save-student');
+      expect(page.api.callsTo('PUT', '/college/students/1').length).toBe(1);
+    });
+
+    it.each([['Add'], ['Edit']])('%s: a 400 fieldErrors.mobile (duplicate) shows under the Mobile input', (mode) => {
+      const page = render();
+      const pattern = mode === 'Add' ? /^\/college\/students$/ : /^\/college\/students\/1$/;
+      const refuse = () => page.api.fail(pattern, { status: 400, code: 'validation_error', message: 'Check the highlighted fields.', fieldErrors: { mobile: 'This mobile number is already used by another student.' } });
+      if (mode === 'Add') {
+        refuse();
+        page.click('button-add-student');
+        fillStudent(page.type);
+      } else {
+        openEdit(page);
+        refuse();
+        page.type('input-student-mobile', '01099999999');
+      }
+      page.click('button-save-student');
+      expect(page.text('error-mobile')).toBe('This mobile number is already used by another student.');
+      expect(page.text('text-student-form-error')).toBeNull();
+    });
+  });
+
   it('Edit: the National ID is read only, the fields are filled, and no password pop-up follows', () => {
     const page = render();
     const { click, id, type, api } = page;
@@ -374,7 +503,7 @@ describe('CollegeStudentsPage', () => {
     expect(id('text-student-national-id')?.textContent?.trim()).toMatch(/^•{9}\d{4}$/);
     expect(id<HTMLInputElement>('input-student-name-en')!.value).toBe('Mariam Khaled Hassan');
     expect(id<HTMLInputElement>('input-student-guardianName')!.value).not.toBe('');
-    type('input-student-mobile', '+20 100 000 0001');
+    type('input-student-mobile', '01000000001');
     const before = api.callsTo('GET', '/college/students').length;
     const advisor = collegeState.students.find((item) => item.studentID === 1)!.advisorStaffID;
     click('button-save-student');
@@ -383,7 +512,7 @@ describe('CollegeStudentsPage', () => {
     expect(put[0].body).not.toHaveProperty('nationalID');
     expect(advisor).not.toBeNull();
     expect(put[0].body).toHaveProperty('advisorStaffID', advisor);
-    expect(put[0].body).toMatchObject({ mobile: '+20 100 000 0001' });
+    expect(put[0].body).toMatchObject({ mobile: '01000000001' });
     expect(id('modal-student')).toBeNull();
     expect(id('dialog-account-created')).toBeNull();
     expect(api.callsTo('GET', '/college/students').length).toBe(before + 1);
@@ -421,5 +550,26 @@ describe('CollegeStudentsPage', () => {
     const { text } = render({ prepare: (api) => api.fail(/^\/college\/students$/, FORBIDDEN) });
     expect(text('text-students-error')).toBe('College Admins only.');
     TestBed.resetTestingModule();
+  });
+
+  it('F10.2 update: fieldErrors.graduationYear shows under the Graduation year input of the Add pop-up', () => {
+    const { click, text, type, api } = render();
+    api.fail(/^\/college\/students$/, { status: 400, code: 'validation_error', message: 'Check the highlighted fields.', fieldErrors: { graduationYear: "The secondary school year does not match the student's level." } });
+    click('button-add-student');
+    fillStudent(type);
+    click('button-save-student');
+    expect(text('error-graduationYear')).toBe("The secondary school year does not match the student's level.");
+    expect(text('text-student-form-error')).toBeNull();
+  });
+
+  it('F10.2 update: the list shows the level the API sends on every load (nothing kept from before)', () => {
+    const page = render();
+    page.type('input-student-search', MARIAM());
+    const levelOf = () => cells(studentRows(page.element)[0])[2];
+    const before = levelOf();
+    collegeState.students.find((item) => item.studentID === 1)!.level = before === 'Senior' ? 'Junior' : 'Senior';
+    page.type('input-student-search', MARIAM() + ' ');
+    page.type('input-student-search', MARIAM());
+    expect(levelOf()).not.toBe(before);
   });
 });

@@ -1,7 +1,8 @@
 import { withPermissionSentence } from '../../../core/api/permission-sentences';
 import { Component, computed, inject, signal } from '@angular/core';
-import { LucideAlertTriangle, LucideCheckCircle2, LucideClock3, LucidePencil, LucidePlus, LucideSave, LucideSend, LucideUsers } from '@lucide/angular';
+import { LucideAlertTriangle, LucideCheckCircle2, LucideClock3, LucideLockKeyhole, LucidePencil, LucidePlus, LucideSave, LucideSend, LucideUsers } from '@lucide/angular';
 import { ACADEMIC_LEVEL_ORDER, AcademicLevel, CollegeExam, CollegeExams, ExamType, PublicationStatus, termLabel } from '../../../models';
+import { isApiError } from '../../../core/api/api-error';
 import { Confirm } from '../../../shared/confirm/confirm';
 import { EmptyState } from '../../../shared/empty-state/empty-state';
 import { examDate, shortTime } from '../../../shared/format/portal-format';
@@ -15,6 +16,7 @@ import {
   EXAM_TYPES,
   conflictBannerText,
   conflictCodes,
+  examConflictsRefusal,
   countText,
   examSeatsText,
   loadError,
@@ -28,13 +30,14 @@ import { ExamFormDialog } from './exam-form-dialog';
 export const EXAMS_DESCRIPTION = 'Schedule midterm and final exams, assign rooms, committees and seat numbers, then publish to students.';
 export const EXAMS_LOAD_ERROR = 'Cannot load the exams. Try again in a moment.';
 export const EXAMS_ACTION_ERROR = 'Could not save this change. Try again in a moment.';
+export const EXAM_COMPLETED_TITLE = 'Completed exam, cannot be edited';
 export const EXAMS_PUBLISH_BODY = 'Students will see their exam dates, rooms and committees. Seat numbers appear for exams where they are assigned.';
 
 @Component({
   selector: 'app-college-exams-page',
   imports: [
     PageHeading, PageHeadingAction, StatusPill, EmptyState, Notice, Confirm, ExamFormDialog,
-    LucideSave, LucideSend, LucidePlus, LucidePencil, LucideUsers, LucideCheckCircle2, LucideAlertTriangle,
+    LucideSave, LucideSend, LucidePlus, LucidePencil, LucideLockKeyhole, LucideUsers, LucideCheckCircle2, LucideAlertTriangle,
   ],
   templateUrl: './college-exams.page.html',
   styles: ':host { display: contents; }',
@@ -45,6 +48,7 @@ export class CollegeExamsPage {
 
   protected readonly description = EXAMS_DESCRIPTION;
   protected readonly publishBody = EXAMS_PUBLISH_BODY;
+  protected readonly completedTitle = EXAM_COMPLETED_TITLE;
   protected readonly types = EXAM_TYPES;
   protected readonly levels = ACADEMIC_LEVEL_ORDER;
   protected readonly emptyIcon = LucideClock3;
@@ -81,7 +85,7 @@ export class CollegeExamsPage {
     const data = this.data();
     return data ? scheduleStatusText(data.status) : '';
   });
-  protected readonly conflicts = computed(() => this.data()?.conflicts ?? []);
+  protected readonly conflicts = computed(() => (this.data()?.conflicts ?? []).filter((item) => !!item.message?.trim()));
   protected readonly bannerText = computed(() => conflictBannerText(this.conflicts().length));
   protected readonly rows = computed(() => {
     const marked = conflictCodes(this.conflicts());
@@ -165,7 +169,10 @@ export class CollegeExamsPage {
         this.info.set(`${type} timetable published to students.`);
         this.refresh();
       },
-      error: (error: unknown) => this.notice.set(writeError(withPermissionSentence(error, 'college.exams'), EXAMS_ACTION_ERROR)),
+      error: (error: unknown) => {
+        this.notice.set(examConflictsRefusal(withPermissionSentence(error, 'college.exams'), EXAMS_ACTION_ERROR));
+        if (isApiError(error) && error.code === 'conflicts_exist') this.refresh();
+      },
     });
   }
 

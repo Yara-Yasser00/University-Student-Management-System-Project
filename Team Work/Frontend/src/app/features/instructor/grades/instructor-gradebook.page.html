@@ -15,7 +15,7 @@
         <label class="form-label" for="grade-course">Course
           <select id="grade-course" class="field" [value]="c.offeringID" (change)="courseChange($event)" data-testid="select-grade-course">
             @for (item of courses()!.courses; track item.offeringID) {
-              <option [value]="item.offeringID" [selected]="item.offeringID === c.offeringID">{{ item.courseCode }} · {{ item.courseName }} ({{ item.level }})</option>
+              <option [value]="item.offeringID" [selected]="item.offeringID === c.offeringID">{{ courseOptionText(item) }}</option>
             }
           </select>
         </label>
@@ -80,7 +80,7 @@
               </thead>
               <tbody>
                 @for (row of rows(); track row.enrollmentID) {
-                  <tr>
+                  <tr (focusout)="leaveRow(row.enrollmentID, $event)">
                     <td><div class="person-cell"><strong>{{ row.nameEn }}</strong><small>{{ row.sub }}</small>@if (row.deprived) {<app-deprived-tag />}</div></td>
                     @for (cell of row.cells; track cell.key) {
                       <td>

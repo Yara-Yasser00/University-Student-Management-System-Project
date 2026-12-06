@@ -11,7 +11,7 @@ describe('UniversityAdminRecordPage', () => {
     expect(page.element.querySelector('.page-header')?.textContent).toContain('College Admin · ADM-EDU-004');
     expect(page.element.querySelector('.page-header')?.textContent).toContain('Faculty of Education');
     expect(page.strip()).toEqual([
-      ['Admin ID', 'ADM-EDU-004'], ['Arabic Name', 'محمد فتحي'], ['University Email', 'mohamed.fathy@hurghada.edu'], ['Mobile', '+20 100 417 2290'],
+      ['Admin ID', 'ADM-EDU-004'], ['Arabic Name', 'محمد فتحي'], ['University Email', 'mohamed.fathy@hurghada.edu'], ['Mobile', '01004172290'],
       ['Account created', '15 Feb 2022'], ['Last sign-in', 'Today, 08:40'], ['Status', 'Active'],
     ]);
     expect(page.text('text-admin-dean')).toBe('Dean: Not assigned');

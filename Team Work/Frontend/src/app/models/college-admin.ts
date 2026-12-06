@@ -475,7 +475,7 @@ export interface CollegeRulesUpdate {
 }
 
 export interface ExamConflict {
-  type: 'room' | 'level' | 'capacity';
+  type: 'room' | 'level' | 'capacity' | 'head';
   first: string;
   second: string | null;
   date: string;
@@ -500,6 +500,7 @@ export interface CollegeExam {
   headStaffID: number;
   headName: string;
   seatsAssigned: boolean;
+  completed?: boolean;
 }
 
 export interface CollegeExams {

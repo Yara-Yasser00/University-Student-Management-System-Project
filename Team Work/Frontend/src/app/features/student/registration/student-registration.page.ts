@@ -6,7 +6,7 @@ import { forkJoin } from 'rxjs';
 import { isApiError } from '../../../core/api/api-error';
 import { PermissionsService } from '../../../core/auth/permissions.service';
 import { TermService } from '../../../core/term/term.service';
-import { AcademicLevel, AvailableCourse, CurrentTerm, RegistrationView, termLabel } from '../../../models';
+import { AcademicLevel, AdvisorDecision, AvailableCourse, CurrentTerm, RegistrationForm, RegistrationView, termLabel } from '../../../models';
 import { InfoStrip } from '../../../shared/info-strip/info-strip';
 import { PageHeading } from '../../../shared/page-heading/page-heading';
 import { Timetable, TimetableConflict, TimetableEvent } from '../../../shared/timetable/timetable';
@@ -35,6 +35,7 @@ import {
   serverConflictDetails,
 } from './registration-rules';
 import { StudentRegistrationService } from './student-registration.service';
+import { DECISION_APPROVED_TEXT, DECISION_CHANGES_TEXT } from '../registration-form/student-registration-form.page';
 
 export const REGISTRATION_LOAD_ERROR = 'Cannot load course registration. Try again in a moment.';
 export const REGISTRATION_ACTION_ERROR = 'The change could not be completed. Try again in a moment.';
@@ -58,6 +59,9 @@ export class StudentRegistrationPage {
   private readonly permissions = inject(PermissionsService);
   private readonly router = inject(Router);
   protected readonly savedText = SAVED_TEXT;
+  protected readonly approvedText = DECISION_APPROVED_TEXT;
+  protected readonly changesText = DECISION_CHANGES_TEXT;
+  protected readonly decisions = AdvisorDecision;
 
   protected readonly data = signal<RegistrationView | null>(null);
   protected readonly term = signal<CurrentTerm | null>(null);
@@ -69,6 +73,7 @@ export class StudentRegistrationPage {
   protected readonly limit = signal<{ limit: number; bandLabel: string } | null>(null);
   protected readonly actionNotice = signal('');
   protected readonly saved = signal(false);
+  protected readonly advisor = signal<Pick<RegistrationForm, 'decision' | 'advisorNote'> | null>(null);
   private busy = false;
 
   protected readonly regOpen = computed(() => this.data()?.status === 'Open' && this.permissions.can('student.registerCourses'));
@@ -152,6 +157,14 @@ export class StudentRegistrationPage {
       },
       error: () => this.loadError.set(REGISTRATION_LOAD_ERROR),
     });
+    this.loadAdvisor();
+  }
+
+  private loadAdvisor(): void {
+    this.service.getRegistrationForm().subscribe({
+      next: (form) => this.advisor.set({ decision: form.decision, advisorNote: form.advisorNote }),
+      error: () => this.advisor.set(null),
+    });
   }
 
   protected selectLevel(level: AcademicLevel): void {
@@ -162,13 +175,17 @@ export class StudentRegistrationPage {
     const data = this.data();
     if (!data || this.busy) return;
     const previous = this.choice();
+    if (!this.regOpen()) {
+      select.value = String(previous[course.offeringID] ?? '');
+      return;
+    }
     const next: GroupChoice = { ...previous, [course.offeringID]: Number(value) };
     const enrollment = data.registered.find((item) => item.offeringID === course.offeringID);
     const others = registeredCourses(data);
     const events = buildEvents(enrollment ? others : [...others, course], next);
     const overlap = findConflict(events);
-    if (overlap || (enrollment && !this.regOpen())) {
-      if (overlap) this.openLocalConflict(overlap, events);
+    if (overlap) {
+      this.openLocalConflict(overlap, events);
       select.value = String(previous[course.offeringID] ?? '');
       return;
     }
@@ -236,6 +253,7 @@ export class StudentRegistrationPage {
       next: () => {
         this.busy = false;
         this.saved.set(true);
+        this.loadAdvisor();
       },
       error: (error: unknown) => this.fail(error),
     });
@@ -269,6 +287,7 @@ export class StudentRegistrationPage {
       next: (data) => {
         this.busy = false;
         this.apply(data);
+        this.loadAdvisor();
       },
       error: () => {
         this.busy = false;

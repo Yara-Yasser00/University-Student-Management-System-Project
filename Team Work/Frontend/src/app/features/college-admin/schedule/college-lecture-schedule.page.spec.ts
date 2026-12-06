@@ -336,4 +336,39 @@ describe('CollegeLectureSchedulePage', () => {
     const { text } = render({ prepare: (api) => api.fail(/^\/college\/schedule$/, FORBIDDEN) });
     expect(text('text-schedule-error')).toBe('College Admins only.');
   });
+
+  it('F10.2 I: a refused Schedule course (409 term_locked) shows the API message; the row stays not scheduled and no card opens', () => {
+    const { click, element, id } = render({ prepare: (api) => api.fail(/^\/college\/schedule\/offerings$/, { status: 409, code: 'term_locked', message: 'The term is locked. The schedule cannot change now.' }) });
+    const open = openCards(element);
+    click('button-schedule-course-AI-330');
+    expect(element.querySelector('[data-testid="dialog-notice"]')?.textContent).toContain('The term is locked. The schedule cannot change now.');
+    expect(id('button-schedule-course-AI-330')).not.toBeNull();
+    expect(openCards(element)).toEqual(open);
+  });
+
+  it('F10.2 I: a refused Add group (400 with a fieldErrors sentence) shows the sentence; no row is added', () => {
+    const { click, element } = render({ prepare: (api) => api.fail(/^\/college\/schedule\/groups$/, { status: 400, code: 'validation_error', message: 'Check the fields.', fieldErrors: { roomCode: 'This room is booked at that time.' } }) });
+    const before = element.querySelectorAll('[data-testid^="row-group-"]').length;
+    click('button-add-group-AI-220');
+    expect(element.querySelector('[data-testid="dialog-notice"]')?.textContent).toContain('This room is booked at that time.');
+    expect(element.querySelectorAll('[data-testid^="row-group-"]').length).toBe(before);
+  });
+
+  it('F10.2 update: a 409 term_locked on a lecture select shows the API message and keeps the saved value', () => {
+    const { select, element, id, text } = render({ prepare: (api) => api.fail(/^\/college\/schedule\/offerings\/\d+$/, { status: 409, code: 'term_locked', message: 'The term is locked. The schedule cannot change now.' }) });
+    const meta = text('text-offer-meta-AI-220');
+    select('select-day-AI-220', 'Sun');
+    expect(element.querySelector('[data-testid="dialog-notice"]')?.textContent).toContain('The term is locked. The schedule cannot change now.');
+    expect(id<HTMLSelectElement>('select-day-AI-220')!.value).toBe('Wed');
+    expect(text('text-offer-meta-AI-220')).toBe(meta);
+  });
+
+  it('F10.2 update: a 409 term_locked on a group select keeps the saved value', () => {
+    const { select, element } = render({ prepare: (api) => api.fail(/^\/college\/schedule\/groups\/\d+$/, { status: 409, code: 'term_locked', message: 'The term is locked. The schedule cannot change now.' }) });
+    const field = element.querySelector<HTMLSelectElement>('[data-testid^="select-group-day-"]')!;
+    const saved = field.value;
+    select(field.getAttribute('data-testid')!, saved === 'Sun' ? 'Mon' : 'Sun');
+    expect(element.querySelector('[data-testid="dialog-notice"]')?.textContent).toContain('The term is locked. The schedule cannot change now.');
+    expect(element.querySelector<HTMLSelectElement>(`[data-testid="${field.getAttribute('data-testid')}"]`)!.value).toBe(saved);
+  });
 });

@@ -108,7 +108,7 @@ const ADMIN_PROFILE = {
   nationality: 'Egyptian' as string | null,
   appointedAt: '2023-09-01',
 };
-const DEFAULT_CONTACT: AdminContactUpdate = { mobile: '+20 102 884 6031', emergencyName: 'Mohamed Adel', emergencyPhone: '+20 100 912 4410' };
+const DEFAULT_CONTACT: AdminContactUpdate = { mobile: '01028846031', emergencyName: 'Mohamed Adel', emergencyPhone: '01009124410' };
 const contacts = new Map<string, AdminContactUpdate>();
 
 export function resetMockCollegeAdminSession(): void {

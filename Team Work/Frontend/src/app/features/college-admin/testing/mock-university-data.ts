@@ -162,27 +162,27 @@ function adminSeed(): MockCollegeAdmin[] {
   const created = (day: string) => cairoInstant(day, 10, 0);
   return [
     {
-      adminID: 202, loginID: 'ADM-FCAI-012', nameEn: 'Sara Adel', nameAr: 'سارة عادل', nationalID: '28806120400318', email: 'sara.adel@hurghada.edu', mobile: '+20 102 884 6031',
+      adminID: 202, loginID: 'ADM-FCAI-012', nameEn: 'Sara Adel', nameAr: 'سارة عادل', nationalID: '28806120400318', email: 'sara.adel@hurghada.edu', mobile: '01028846031',
       collegeCode: 'FCAI', status: 'Active', lastSignInAt: cairoAgo(0, 9, 12), createdAt: created('2023-09-01'), assignedAt: '2023-09-01',
       activity: activity([['ResultsPublished', 'IS 330', 1, 14, 30], ['ResultsApproved', 'CS 340', 2, 11, 5], ['GradeCorrected', 'MTH 101', 4, 13, 20], ['ResultsPublished', 'STA 201', 6, 10, 45], ['ResultsPublished', 'MTH 101', 9, 12, 10], ['ResultsApproved', 'IS 330', 11, 9, 40]]),
     },
     {
-      adminID: 203, loginID: 'ADM-EDU-004', nameEn: 'Mohamed Fathy', nameAr: 'محمد فتحي', nationalID: sampleNationalID(1984, 203, true), email: 'mohamed.fathy@hurghada.edu', mobile: '+20 100 417 2290',
+      adminID: 203, loginID: 'ADM-EDU-004', nameEn: 'Mohamed Fathy', nameAr: 'محمد فتحي', nationalID: sampleNationalID(1984, 203, true), email: 'mohamed.fathy@hurghada.edu', mobile: '01004172290',
       collegeCode: 'EDU', status: 'Active', lastSignInAt: cairoAgo(0, 8, 40), createdAt: created('2022-02-15'), assignedAt: '2022-02-15',
       activity: activity([['ResultsApproved', 'PSY 210', 1, 12, 15], ['ResultsPublished', 'EDU 120', 3, 10, 0], ['GradeCorrected', 'PSY 210', 7, 11, 30]]),
     },
     {
-      adminID: 204, loginID: 'ADM-ALS-007', nameEn: 'Rania Samir', nameAr: 'رانيا سمير', nationalID: sampleNationalID(1986, 204, false), email: 'rania.samir@hurghada.edu', mobile: '+20 101 655 3108',
+      adminID: 204, loginID: 'ADM-ALS-007', nameEn: 'Rania Samir', nameAr: 'رانيا سمير', nationalID: sampleNationalID(1986, 204, false), email: 'rania.samir@hurghada.edu', mobile: '01016553108',
       collegeCode: 'ALS', status: 'Active', lastSignInAt: cairoAgo(1, 14, 5), createdAt: created('2022-10-10'), assignedAt: '2022-10-10',
       activity: activity([['ResultsPublished', 'RUS 201', 1, 13, 50], ['ResultsApproved', 'ENG 210', 5, 9, 25]]),
     },
     {
-      adminID: 205, loginID: 'ADM-SCI-003', nameEn: 'Hossam Galal', nameAr: 'حسام جلال', nationalID: sampleNationalID(1982, 205, true), email: 'hossam.galal@hurghada.edu', mobile: '+20 106 233 9071',
+      adminID: 205, loginID: 'ADM-SCI-003', nameEn: 'Hossam Galal', nameAr: 'حسام جلال', nationalID: sampleNationalID(1982, 205, true), email: 'hossam.galal@hurghada.edu', mobile: '01062339071',
       collegeCode: 'SCI', status: 'Active', lastSignInAt: cairoInstant('2026-10-08', 11, 20), createdAt: created('2021-09-03'), assignedAt: '2021-09-03',
       activity: activity([['ResultsApproved', 'CHM 201', 56, 10, 10], ['GradeCorrected', 'PHY 202', 58, 12, 0], ['ResultsPublished', 'MTH 301', 60, 9, 30], ['ResultsPublished', 'CHM 201', 61, 14, 15]]),
     },
     {
-      adminID: 206, loginID: 'ADM-TH-002', nameEn: 'Yasser Amin', nameAr: 'ياسر أمين', nationalID: sampleNationalID(1987, 206, true), email: 'yasser.amin@hurghada.edu', mobile: '+20 111 509 6624',
+      adminID: 206, loginID: 'ADM-TH-002', nameEn: 'Yasser Amin', nameAr: 'ياسر أمين', nationalID: sampleNationalID(1987, 206, true), email: 'yasser.amin@hurghada.edu', mobile: '01115096624',
       collegeCode: 'TH', status: 'Inactive', lastSignInAt: cairoInstant('2026-09-21', 12, 40), createdAt: created('2024-01-12'), assignedAt: '2024-01-12',
       activity: [],
     },
@@ -196,7 +196,7 @@ export const UNIVERSITY_ADMIN_PROFILE = {
   nationality: 'Egyptian',
   nationalID: '27904150400219',
   createdAt: cairoInstant('2021-07-01', 10, 0),
-  contact: { mobile: '+20 100 555 1840', emergencyName: 'Laila Abbas', emergencyPhone: '+20 122 640 1187' },
+  contact: { mobile: '01005551840', emergencyName: 'Laila Abbas', emergencyPhone: '01226401187' },
 };
 
 export const universityState = {

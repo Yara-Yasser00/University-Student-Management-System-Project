@@ -11,6 +11,7 @@ import { PageHeading, PageHeadingAction } from '../../../shared/page-heading/pag
 import { ProfileSummary } from '../../../shared/profile-summary/profile-summary';
 import { InstructorService } from '../instructor.service';
 import { profileDate } from '../instructor-format';
+import { ContactRule, ruleErrors } from '../../../shared/format/contact-rules';
 
 export const INSTRUCTOR_PROFILE_LOAD_ERROR = 'Cannot load your profile. Try again in a moment.';
 export const INSTRUCTOR_PROFILE_SAVE_ERROR = 'Could not save your contact details. Try again in a moment.';
@@ -125,6 +126,8 @@ export class InstructorProfilePage {
     const form = this.form();
     const errors: Partial<Record<ContactKey, string>> = {};
     if (!form.mobile.trim()) errors.mobile = MOBILE_REQUIRED;
+    const formatErrors = ruleErrors(form, { mobile: ContactRule.Mobile, emergencyPhone: ContactRule.Mobile });
+    for (const [key, message] of Object.entries(formatErrors) as [ContactKey, string][]) errors[key] ??= message;
     this.fieldErrors.set(errors);
     this.saveError.set('');
     if (Object.keys(errors).length) return;

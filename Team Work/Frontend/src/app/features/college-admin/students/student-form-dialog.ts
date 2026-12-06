@@ -16,6 +16,7 @@ import {
 } from '../../../models';
 import { Field } from '../../../shared/field/field';
 import { GENERAL_DIVISION } from '../../../shared/format/portal-format';
+import { ContactRule, ruleErrors } from '../../../shared/format/contact-rules';
 import { Modal } from '../../../shared/modal/modal';
 import { CollegeAdminService } from '../college-admin.service';
 import { NAME_TITLE_MESSAGE, splitFieldErrors, startsWithTitle, writeError } from '../college-format';
@@ -23,6 +24,9 @@ import { NAME_TITLE_MESSAGE, splitFieldErrors, startsWithTitle, writeError } fro
 export const STUDENT_REQUIRED_MESSAGE = 'Enter the student name and university email.';
 export const DEPARTMENT_MESSAGE = 'Choose a department. Junior and Senior students must belong to a department.';
 export const STUDENT_SAVE_ERROR = 'Could not save the student. Try again in a moment.';
+export const PREVIOUS_SCORE_MINIMUM = 75;
+export const PREVIOUS_SCORE_MIN_MESSAGE = 'The previous score must be at least 75%.';
+export const PREVIOUS_SCORE_RANGE_MESSAGE = 'The previous score must be between 0 and 100.';
 export const GENERAL_DIVISION_DEPARTMENT_MESSAGE = 'Freshman and Sophomore students belong to the General Division and have no department.';
 
 export interface StudentFormValue {
@@ -89,6 +93,22 @@ const GUARDIAN_FIELDS: readonly { key: Key; label: string; type: 'text' | 'numbe
 ];
 
 const PLACED_KEYS: readonly string[] = Object.keys(blankForm(''));
+
+const STUDENT_RULES: Partial<Record<Key, ContactRule>> = {
+  nameEn: ContactRule.NameEn,
+  nameAr: ContactRule.NameAr,
+  mobile: ContactRule.Mobile,
+  guardianMobile: ContactRule.Mobile,
+  city: ContactRule.City,
+};
+
+export function previousScoreError(value: string, adding: boolean): string | undefined {
+  if (value.trim() === '') return undefined;
+  const score = Number(value);
+  if (Number.isNaN(score) || score < 0 || score > 100) return PREVIOUS_SCORE_RANGE_MESSAGE;
+  if (adding && score < PREVIOUS_SCORE_MINIMUM) return PREVIOUS_SCORE_MIN_MESSAGE;
+  return undefined;
+}
 
 const text = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value));
 
@@ -171,9 +191,13 @@ export class StudentFormDialog implements OnInit {
       this.error.set(STUDENT_REQUIRED_MESSAGE);
       return;
     }
-    if (!this.editing() && startsWithTitle(form.nameEn)) {
+    const errors: Partial<Record<string, string>> = ruleErrors(form, STUDENT_RULES);
+    if (!this.editing() && startsWithTitle(form.nameEn)) errors['nameEn'] = NAME_TITLE_MESSAGE;
+    const score = previousScoreError(form.previousScore, !this.editing());
+    if (score) errors['previousScore'] = score;
+    if (Object.keys(errors).length) {
       this.error.set('');
-      this.fieldErrors.set({ nameEn: NAME_TITLE_MESSAGE });
+      this.fieldErrors.set(errors);
       return;
     }
     if (this.departmentMissing()) {

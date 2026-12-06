@@ -4,6 +4,7 @@ import { PermissionsService } from '../../../core/auth/permissions.service';
 import { ApiError, StudentContactUpdate, StudentProfile } from '../../../models';
 import { StudentService } from '../student.service';
 import { CITY_REQUIRED, MOBILE_REQUIRED, PROFILE_SAVE_ERROR, SAVED_LABEL_MS, StudentProfilePage } from './student-profile.page';
+import { CITY_INVALID, MOBILE_INVALID, PHONE_INVALID } from '../../../shared/format/contact-rules';
 
 function sample(): StudentProfile {
   return {
@@ -19,13 +20,13 @@ function sample(): StudentProfile {
     nationalIDMasked: '•••••••••••••',
     guardianName: 'Khaled Hassan',
     guardianOccupation: 'Civil Engineer',
-    guardianMobile: '+20 102 221 7803',
+    guardianMobile: '01022217803',
     city: 'Alexandria',
     address: '14 El-Horreya Avenue',
-    mobile: '+20 106 442 9081',
+    mobile: '01064429081',
     homePhone: '+20 3 555 0148',
     emergencyName: 'Khaled Hassan',
-    emergencyPhone: '+20 102 221 7803',
+    emergencyPhone: '01022217803',
     certificateType: 'General Secondary – Mathematics',
     schoolName: 'Al Safwa Language School',
     graduationYear: 2021,
@@ -123,7 +124,7 @@ describe('StudentProfilePage', () => {
       ['City', 'Alexandria'],
       ['Address', '14 El-Horreya Avenue'],
       ['Home Phone', '+20 3 555 0148'],
-      ['Mobile', '+20 102 221 7803'],
+      ['Mobile', '01022217803'],
     ]);
     expect(all[2].rows).toEqual([['University Email', 'mariam.hassan@hurghada.edu']]);
     expect(all[2].inputs).toEqual([
@@ -185,8 +186,8 @@ describe('StudentProfilePage', () => {
 
   it('the side card follows the Mobile field while typing', () => {
     const { type, text } = render();
-    type('input-profile-mobile', '+20 100 000 0000');
-    expect(text('.profile-contact')).toContain('+20 100 000 0000');
+    type('input-profile-mobile', '01000000000');
+    expect(text('.profile-contact')).toContain('01000000000');
   });
 
   it('saves the contact details, shows "Saved" and updates the Family copies', () => {
@@ -195,7 +196,7 @@ describe('StudentProfilePage', () => {
     type('input-profile-city', ' Hurghada ');
     type('input-profile-home-phone', '');
     save();
-    expect(sent).toEqual([{ mobile: '+20 106 442 9081', address: '14 El-Horreya Avenue', city: 'Hurghada', homePhone: null, emergencyName: 'Khaled Hassan', emergencyPhone: '+20 102 221 7803' }]);
+    expect(sent).toEqual([{ mobile: '01064429081', address: '14 El-Horreya Avenue', city: 'Hurghada', homePhone: null, emergencyName: 'Khaled Hassan', emergencyPhone: '01022217803' }]);
     expect(text('[data-testid="button-save-profile"]')).toBe('Saved');
     expect(sections()[1].rows).toContainEqual(['City', 'Hurghada']);
     expect(sections()[1].rows).toContainEqual(['Home Phone', '—']);
@@ -232,11 +233,45 @@ describe('StudentProfilePage', () => {
     const { type, save, text, q } = render();
     const error: ApiError = { status: 400, code: 'validation_error', message: 'Check the fields.', fieldErrors: { emergencyPhone: 'Enter a valid phone number.' } };
     saveResult = () => throwError(() => error);
-    type('input-profile-emergency-phone', 'abc');
+    type('input-profile-emergency-phone', '01012345678');
     save();
     expect(text('[data-testid="error-input-profile-emergency-phone"]')).toBe('Enter a valid phone number.');
-    expect(q<HTMLInputElement>('[data-testid="input-profile-emergency-phone"]')!.value).toBe('abc');
+    expect(q<HTMLInputElement>('[data-testid="input-profile-emergency-phone"]')!.value).toBe('01012345678');
     expect(text('[data-testid="button-save-profile"]')).toBe('Save contact details');
+  });
+
+  it('F10.2 B: wrong mobile, home phone, city and emergency phone show their sentences and nothing is sent', () => {
+    const { type, save, text } = render();
+    type('input-profile-mobile', '+20 100 123 4567');
+    type('input-profile-home-phone', '03 abc');
+    type('input-profile-city', 'Alexandria 2');
+    type('input-profile-emergency-phone', '0102');
+    save();
+    expect(text('[data-testid="error-input-profile-mobile"]')).toBe(MOBILE_INVALID);
+    expect(text('[data-testid="error-input-profile-home-phone"]')).toBe(PHONE_INVALID);
+    expect(text('[data-testid="error-input-profile-city"]')).toBe(CITY_INVALID);
+    expect(text('[data-testid="error-input-profile-emergency-phone"]')).toBe(MOBILE_INVALID);
+    expect(sent).toEqual([]);
+  });
+
+  it('F10.2 update: an old saved mobile with +20 is checked on every save, like the API; an empty emergency phone is fine', () => {
+    const { type, save, text } = render({ profile: { ...sample(), mobile: '+20 106 442 9081', emergencyPhone: null } });
+    type('input-profile-address', '15 El-Horreya Avenue');
+    save();
+    expect(text('[data-testid="error-input-profile-mobile"]')).toBe(MOBILE_INVALID);
+    expect(text('[data-testid="error-input-profile-emergency-phone"]')).toBeNull();
+    expect(sent).toEqual([]);
+    type('input-profile-mobile', '01064429081');
+    save();
+    expect(sent.length).toBe(1);
+  });
+
+  it('F10.2 B: a 400 fieldErrors.mobile (duplicate) shows under the Mobile input', () => {
+    const { type, save, text } = render();
+    saveResult = () => throwError(() => ({ status: 400, code: 'validation_error', message: 'x', fieldErrors: { mobile: 'This mobile number is already used.' } }));
+    type('input-profile-mobile', '01012345678');
+    save();
+    expect(text('[data-testid="error-input-profile-mobile"]')).toBe('This mobile number is already used.');
   });
 
   it('shows the general save error for any other failure', () => {
@@ -265,11 +300,11 @@ describe('StudentProfilePage', () => {
     expect(contact.rows).toEqual([
       ['Address', '14 El-Horreya Avenue'],
       ['City', 'Alexandria'],
-      ['Mobile', '+20 106 442 9081'],
+      ['Mobile', '01064429081'],
       ['Home Phone', '+20 3 555 0148'],
       ['University Email', 'mariam.hassan@hurghada.edu'],
       ['Emergency Contact', 'Khaled Hassan'],
-      ['Emergency Phone', '+20 102 221 7803'],
+      ['Emergency Phone', '01022217803'],
     ]);
   });
 });

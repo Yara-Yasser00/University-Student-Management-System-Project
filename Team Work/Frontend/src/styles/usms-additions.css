@@ -40,7 +40,7 @@
 @media (max-width: 680px) { .profile-layout { grid-template-columns: 1fr; } }
 
 /* 5. Disabled registration buttons (decision D39). */
-.student-course-action:disabled, .registration-save-row .btn-primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.student-course-action:disabled, .registration-save-row .btn-primary:disabled, .student-group-select:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .student-course-action:disabled:hover, .registration-save-row .btn-primary:disabled:hover { opacity: .5; transform: none; box-shadow: none; }
 
 /* 6. Registration form on phones (decision D40). */
@@ -346,3 +346,37 @@
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
   }
 }
+
+/* 34. F10.2 Part F: stat cards in two columns on phones for every dashboard (6 Dec 2026). */
+@media (max-width: 680px) { .metrics-grid.stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 35. F10.2 Part G: Lecture schedule, clearer separation between courses, no bigger font (6 Dec 2026). */
+.ca-offer-list .ca-offer { margin: 11px 0; }
+.ca-offer-list .ca-offer:not(.ca-offer-empty):not(.open) { border-left: 3px solid #1b6f99; }
+.ca-offer-list .ca-offer-empty { opacity: 1; display: flex; align-items: center; gap: 8px; border-style: dashed; background: hsl(var(--secondary) / .55); }
+.ca-offer-list .ca-offer-empty .ca-offer-summary { flex: 1 1 auto; width: auto; min-width: 0; }
+.ca-offer-list .ca-offer-empty .ca-offer-summary strong { color: hsl(var(--muted-foreground)); }
+.ca-offer-list .ca-offer-empty > .btn-secondary { flex: none; margin-right: 10px; padding: 4px 8px; background: transparent; border-color: transparent; box-shadow: none; color: hsl(var(--primary)); font-size: 12px; white-space: nowrap; }
+.ca-offer-list .ca-offer-empty > .btn-secondary:hover { background: hsl(var(--primary) / .08); }
+.ca-offer-list .ca-offer-summary .ins-code { flex: 0 0 72px; box-sizing: border-box; margin-right: 0; text-align: center; font-size: 12px; font-weight: 500; color: hsl(var(--muted-foreground)); background: hsl(var(--secondary)); }
+.student-calendar:has(.ca-timetable) .student-timetable-event, .student-calendar:has(.ca-timetable) .student-agenda-event { border-left-width: 4px; box-shadow: 0 0 0 1px hsl(var(--card)); }
+.student-calendar:has(.ca-timetable) .student-timetable-event.event-section, .student-calendar:has(.ca-timetable) .student-agenda-event.event-section { background: hsl(11 64% 57% / .22); }
+.student-calendar:has(.ca-timetable) .student-timetable-event.event-lab, .student-calendar:has(.ca-timetable) .student-agenda-event.event-lab { background: hsl(38 66% 45% / .22); }
+.ca-schedule-tabs { gap: 2px; }
+.ca-schedule-tabs button { min-width: 0; padding-inline: 8px; gap: 5px; }
+.ca-offer-list .ca-offer-empty .ca-offer-summary { padding-left: 42px; }
+@media (max-width: 560px) {
+  .ca-offer-list .ca-offer-empty { position: relative; }
+  .ca-offer-list .ca-offer-empty .ca-offer-summary { flex-basis: 100%; }
+  .ca-offer-list .ca-offer-empty .ca-offer-summary .ins-muted { margin-left: 0; width: 100%; line-height: 17px; }
+  .ca-offer-list .ca-offer-empty > .btn-secondary { position: absolute; right: 0; bottom: 6px; padding-block: 3px; }
+  .ca-schedule-tabs { padding-right: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+}
+
+/* 36. F10.2 Part E: disabled lock icon of a completed exam (6 Dec 2026). */
+.icon-button:disabled { cursor: not-allowed; opacity: .6; }
+.icon-button:disabled:hover { background: transparent; color: hsl(var(--muted-foreground)); }
+
+/* 37. F10.2 Part H: fonts stored inside the project, no request to Google Fonts (6 Dec 2026). */
+@font-face { font-family: 'Marcellus'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/marcellus-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Albert Sans'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/albert-sans-latin-wght-normal.woff2') format('woff2-variations'), url('/fonts/albert-sans-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
