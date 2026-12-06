@@ -1,6 +1,8 @@
 # Hurghada University Portal: UI/UX Reference and Agreed Decisions
 
-> **Status: FINAL (approved 10 Oct 2026).** The prototype on the link below is the final UI/UX reference. Any later change should be agreed first and then recorded here.
+> **Status: FINAL (approved 10 Oct 2026).** The prototype is the final UI/UX reference. Any later change should be agreed first and then recorded here.
+>
+> **Update 5 Dec 2026 (FCAI bylaw, grading and attendance):** the grading and attendance rules in section 3 follow the backend, which follows the FCAI bylaw: mark limits by course type, a grade scale of 11 letters, pass at 50 and not deprived, attendance Good from 85, Warning from 80, and exam deprivation when absences exceed 25 percent of all the term's sessions. A term shows on a student's Results and Transcript only when all of the student's courses in it are Published. The old values (75 and 65 percent, Midterm 30, Final 30, pass at 60, 7-letter scale) are no longer valid. The prototype was not changed; the Angular version follows this section and the API.
 >
 > **Update 24 Nov 2026:** the maximum credit hours per term now come from the college's GPA-based credit-load bands (see section 3), not from a fixed 18.
 >
@@ -8,13 +10,13 @@
 >
 > **Update 24 Nov 2026 (General Division):** courses belong to the college and are linked to departments (general / one department / shared), and Freshman and Sophomore students have no department (General Division). See section 3 and the pages in section 4.
 >
-> **Update 25 Nov 2026 (Add/Drop removed):** the Add/Drop window is removed from the UI. Registration has only an opening date and a closing date, with the statuses Scheduled, Open and Closed. The student permission "Drop courses during Add/Drop" is removed (the backend team removed it from the permission list, which now has 30 permissions: 9 Student, 7 Instructor, 14 College Admin). The Remove button stays and works while registration is Open and the permission "Register courses" is on. The College Admin permission "Control registration period" now reads "Set registration dates". The live prototype and its source were updated to match on 25 Nov 2026 (evening): no Add/Drop dates, statuses or texts, and 30 permissions.
+> **Update 25 Nov 2026 (Add/Drop removed):** the Add/Drop window is removed from the UI. Registration has only an opening date and a closing date, with the statuses Scheduled, Open and Closed. The student permission "Drop courses during Add/Drop" is removed (the backend team removed it from the permission list, which now has 30 permissions: 9 Student, 7 Instructor, 14 College Admin). The Remove button stays and works while registration is Open and the permission "Register courses" is on. The College Admin permission "Control registration period" keeps its name, and its description now reads "Set registration dates". The live prototype and its source were updated to match on 25 Nov 2026 (evening): no Add/Drop dates, statuses or texts, and 30 permissions.
 >
-> **Update 25 Nov 2026 (Contact fields and session):** the student profile has no P.O. Box field, and the College Admin and University Admin profiles have no Office field. The editable Contact fields are listed in section 1. "Schedule course" and the end of the sign-in are described in sections 1 and 4. The prototype was updated for the Contact fields on 25 Nov 2026 (evening); "Schedule course" and the 8-hour session are not in the prototype.
+> **Update 25 Nov 2026 (Contact fields and session):** the student profile has no P.O. Box field, and the College Admin and University Admin profiles have no Office field. The editable Contact fields are listed in section 1. "Schedule course" and the end of the sign-in are described in sections 1 and 4. The prototype was updated for the Contact fields on 25 Nov 2026 (evening). The prototype already has a "Schedule course" button, but it uses a fixed default room (CS-210) that is not ported; the Angular version follows the description in section 4. The 8-hour session is not in the prototype.
 
-> **What this is:** the agreed UI/UX reference for the University Student Management System (team Zomoroda). It records every page and rule decided while reviewing the prototype role by role (Oct 2026). Use it while building the real system (Angular + .NET + SQL Server). Claude also uses it as the source of truth in later sessions.
+> **What this is:** the agreed UI/UX reference for the University Student Management System (team Zomoroda). It records every page and rule decided while reviewing the prototype role by role (Oct 2026). It is used while building the real system (Angular + .NET + SQL Server) and is the source of truth for the interface during development.
 >
-> **Live prototype:** https://claude.ai/artifact/6kCzfMSD8MPqRas74p4YCn. Sign in from the login page. The sign-in options are **Student / Instructor / Admin**, and the admin portal is chosen from the ID: `ADM-UNI-…` opens University Admin and `ADM-FCAI-…` opens the FCAI College Admin. To change role, sign out and sign in again.
+> **Live prototype:** the published prototype of the portal (the link is shared by the team). Sign in from the login page. The sign-in options are **Student / Instructor / Admin**, and the admin portal is chosen from the ID: `ADM-UNI-…` opens University Admin and `ADM-FCAI-…` opens the FCAI College Admin. To change role, sign out and sign in again.
 > The prototype is a **UI/UX reference only**. Its numbers are sample data, and changes are saved only in the viewer's browser (localStorage).
 >
 > **Student test accounts** (each keeps its own sample registration):
@@ -68,7 +70,7 @@ The demo College Admin (Sara Adel, `ADM-FCAI-012`) manages **FCAI**. For Educati
 - **Credit hours per term:** the maximum comes from the college's **credit-load bands**, chosen by the student's **cumulative GPA**. This matches the database table `CreditLoadRule` (CollegeCode, MinGPA, MaxGPA, MaxCreditHours).
   - Default bands, the same for every college: GPA 0.00–1.99 → **12** hours · GPA 2.00–2.99 → **18** hours · GPA 3.00–4.00 → **21** hours.
   - Allowed hours = the band that contains the student's cumulative GPA.
-  - A student with no GPA yet (a new student in the first term) gets **18** hours, the middle band.
+  - A student with no GPA yet (a new student in the first term) gets **18** hours, the middle band (the API labels it "No GPA yet").
   - The College Admin edits only the **hours** of each band on **Academic Rules → Credit load**. The GPA ranges are read-only.
   - Course Registration, the Registration Form and the advisor's registration review all read the same saved values, so an edit on Academic Rules applies to registration immediately.
   - There are no credit limits by level anywhere.
@@ -84,11 +86,13 @@ The demo College Admin (Sara Adel, `ADM-FCAI-012`) manages **FCAI**. For Educati
   - In every case a course is shown only if: its level is not above the student's level, it is offered in the current term, the student has not passed it, and the student passed its prerequisite.
 - **Level progression (earned credits):** Freshman 0, Sophomore 30, Junior 72, Senior 108. Graduation needs **132**.
 - **Meetings:** each course has **one weekly lecture** whose length = credit hours. Each course has **either a Section or a Lab** (never both), 2 hours, taught by a TA. Students choose their group.
-- **Attendance:** recorded by the **instructor** for lectures, sections and labs. Statuses are Present / **Late (counts as attended)** / Absent. Warning below **75%**, exam deprivation below **65%**. Completed sessions are read-only, unless the permission allows editing.
-- **Grades (out of 100):** Attendance 10 · Practical 20 · Midterm 30 · Oral 10 · Final 30. **Pass ≥ 60.** Letters: A ≥ 90, A− ≥ 85, B+ ≥ 80, B ≥ 75, C+ ≥ 70, C ≥ 60, F < 60.
+- **Attendance** (FCAI bylaw, 5 Dec 2026): recorded by the **instructor** for lectures, sections and labs. Statuses are Present / **Late (counts as attended, not an absence)** / Absent. The student's attendance status is **Good from 85%** (fixed in the API), **Warning from 80% to 84%**, **At risk below 80%** (the warning limit 80 is a college setting). A student is **deprived of the final exam** in a course when the absences are **above 25% of all the term's sessions** (lectures plus the student's own group; the college setting is 75, and the API computes it, not only the recorded sessions). A deprived student's Final is 0 and locked, and the result is F whatever the total. Completed sessions are read-only, unless the permission allows editing.
+- **Grades** (FCAI bylaw, 5 Dec 2026; the API sends the limits per course in `limits`): **Section or Lab course:** Attendance (course work other than the midterm) 10 · Practical 20 · Midterm 10 · Oral 10 · Final 50. **Course without a practical part:** 10 · 0 · 10 · 20 · 60 (the Practical column is hidden). **Graduation Project** (CS 481, IS 451, IT 461, AI 434): Practical 50 · Final 50, nothing else. Marks have one decimal. **Pass = total 50 or more and not deprived.** Letters (the API sends them, the pages never compute them): A 90 (4.00) · A− 85 (3.67) · B+ 80 (3.33) · B 75 (3.00) · B− 70 (2.67) · C+ 65 (2.33) · C 60 (2.00) · C− 56 (1.67) · D+ 53 (1.33) · D 50 (1.00) · F below 50 (0.00).
 - **Results workflow:** Instructor **Draft → Submitted** (Submit is blocked while grades are missing and shows how many are missing) → College Admin **Approved** or **Returned to instructor** (with a required reason) → **Published** (visible to students). Corrections after submission need a reason and are logged.
+  - A term shows on a student's Results and Transcript only when **all of the student's courses in that term are Published** (not course by course).
+  - Statistics group students by their **current** level and department (the level at each term is not stored).
 - **Registration period:** status comes from the dates automatically (Scheduled → Open → Closed). The College Admin can **Close now / Reopen** for emergencies. When closed, the student sees a notice and Add/Remove/Save are disabled. There is no Add/Drop window.
-- **Conflicts:** schedule and exam conflicts (same room, same person, same level, room capacity) show as a pop-up and the change is not applied.
+- **Conflicts:** schedule and exam conflicts (same room, same person, same level, room capacity) show as a pop-up and the change is not applied. The same-level rule applies only when one student could take both courses (one is a general course, or the two share a department).
 
 ## 4. Pages by role
 
@@ -108,9 +112,9 @@ Registration form (letterhead with two logo spaces):
 
 Other pages:
 - Schedule (timetable grid + list views)
-- Attendance (ring + Present/Late/Absent cards with colored stripes, per course details)
-- Academic Results (by term, oldest → newest)
-- Exam Schedule (next-exam card, Midterm/Final tabs, completed exams get a green "Completed" badge)
+- Attendance (ring + Present/Late/Absent cards with colored stripes, per course details; a "Deprived of the final exam" tag where it applies)
+- Academic Results (by term, oldest → newest; a failed course shows a red letter)
+- Exam Schedule (next-exam card, Midterm/Final tabs, completed exams get a green "Completed" badge; the Final row shows the deprived tag on screen, not in print)
 - Transcript (by term, two logos, dean signature and stamp, no grading scale)
 
 ### Instructor
@@ -123,8 +127,9 @@ Other pages:
 - **My Courses:** course cards, then course details.
 - **Schedule:** the instructor's lectures only, showing the level. Sections and labs are taught by TAs.
 - **Attendance:** course → Lecture or Section/Lab group → session list, then mark the roster (enrolled students only).
-- **Gradebook:** components per student, missing-only filter, Save draft, Submit to College, status stepper.
+- **Gradebook:** components per student (the columns follow the course's `limits`: Practical hidden when its limit is 0, Graduation Project has two columns), missing-only filter, Save draft, Submit to College, status stepper.
   - Approval and publishing are done by the College Admin.
+  - The Final box is locked for a deprived student.
 
 ### College Admin (one college)
 1. **Dashboard:**
@@ -144,7 +149,7 @@ Other pages:
    - a course that is not scheduled this term shows "Not scheduled this term" and a **Schedule course** button; it opens the course with the first conflict-free start time and the college rooms to choose from, and the admin edits them before saving
    - **Save draft / Publish**
 6. **Registration Period:** automatic status (Scheduled, Open, Closed), countdown, Close now / Reopen, progress per level. Only an opening date and a closing date; no Add/Drop window.
-7. **Academic Rules:** read-only cards, each with its own **Edit** button. Saving asks for confirmation. The **Credit load** card lists the three GPA ranges (read-only) with their maximum hours (the only editable values).
+7. **Academic Rules:** read-only cards, each with its own **Edit** button. Saving asks for confirmation. The **Credit load** card lists the three GPA ranges (read-only) with their maximum hours (the only editable values). The **Attendance** card shows the warning limit (80) and the deprivation limit (75) from the API; Good from 85 is fixed.
 8. **Departments:** Add/Edit (name, code, head), View page. Student numbers are Junior and Senior only; course counts include shared courses.
 9. **Courses:**
    - a **General Courses** card first (courses, active courses, "Offered to: All departments" instead of a student count), then the department cards
@@ -155,7 +160,7 @@ Other pages:
 10. **Exams:** Midterm/Final tabs, level filter, conflict and capacity checks, seat numbers, Save draft / Publish.
 11. **Results:**
     - status cards and a course list (Draft / Submitted / Approved / Published)
-    - course detail page: Approve / Return (with reason) / Publish / Correct (with reason, logged)
+    - course detail page: Approve / Return (with reason) / Publish / Correct (with reason, logged); the deprived tag shows on the student rows
     - in the Return pop-up, the **Return results** button stays disabled (dimmed) until a reason is written; a reason made only of spaces does not count. The advisor's **Request changes** works the same way with its note.
 12. **Statistics:** term filter, success by department and by level, top failure courses. Success by department starts with a **General Division** card; its students equal the Freshman + Sophomore students in Success by level, so both sections have the same total.
 
@@ -201,6 +206,14 @@ Connected in the prototype:
 
 College · Department (with optional parent division for Education) · User / Role · Student (department optional: empty for Freshman and Sophomore) · Instructor · TeachingAssistant · CollegeAdmin (one active per college) · Course (belongs to the college; credits, level, activity type Section|Lab, prerequisite) · DepartmentCourse (Course ↔ Department, many-to-many; none = general course) · Offering per term (lecture slot, instructor, room) · Group (Section/Lab, TA, slot, seats) · Enrollment (student, offering, group) · RegistrationReview (advisor decision, note, date) · Session + AttendanceRecord (Present/Late/Absent) · Gradebook (status, return reason) · GradeEntry (5 components) · GradeCorrection (reason, by, date) · Exam (type, date, room, committee, head) + SeatAssignment · RegistrationPeriod (dates, manual override) · AcademicRules · CreditLoadRule (CollegeCode, MinGPA, MaxGPA, MaxCreditHours) · Permission + RolePermission + PermissionChangeLog.
 
+## 7. Working agreement (team)
+
+- Pages are reviewed **role by role, page by page**. The team approves or edits each suggestion before it is implemented.
+- The team discusses in **Arabic**; the UI stays in English.
+- Prototype changes are published to the **same prototype link**, and the team reviews them with screenshots.
+- Keep layouts balanced: no empty card space, no clipped text, no horizontal scroll inside cards.
+- The prototype source (React + TypeScript) is kept in this folder as `university-portal-source-FINAL.zip`.
+
 ## 8. Visual theme (approved Oct 2026)
 
 A mix of an academic, premium look and the Red Sea, built with glass cards, real campus photos and calm motion.
@@ -229,11 +242,3 @@ A mix of an academic, premium look and the Red Sea, built with glass cards, real
 - **Image assets** are in `public/img/` of the prototype source:
   - `logo-hu`, `logo-fcai`, `logo-edu`, `logo-als`, `logo-sci`, `logo-th`
   - `campus`, `main-building`, `gate`, `fcai`, `edu`, `als`, `sci`, `th`
-
-## 7. Working agreement (Claude ↔ team)
-
-- Review pages **role by role, page by page**. The user approves or edits suggestions before Claude implements them.
-- Replies to the user are in **Arabic** (Egyptian dialect); the UI stays in English.
-- Claude edits the prototype code, then publishes to the **same artifact link**, and the user reviews it with screenshots (Claude can't open the artifact itself).
-- Keep layouts balanced: no empty card space, no clipped text, no horizontal scroll inside cards.
-- The prototype source (React + TypeScript) is in the attached ZIP `university-portal-source.zip`, sent in chat. Keep it, because the cloud workspace is temporary.
