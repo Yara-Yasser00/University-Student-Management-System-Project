@@ -16,9 +16,12 @@ public class CollegeRulesService
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
     private readonly RegistrationPeriodService _periods;
+    private readonly StudentLevelService _levels;
 
-    public CollegeRulesService(UsmsDbContext db, ICurrentUser user, TermService terms, RegistrationPeriodService periods)
+    public CollegeRulesService(UsmsDbContext db, ICurrentUser user, TermService terms, RegistrationPeriodService periods,
+        StudentLevelService levels)
     {
+        _levels = levels;
         _db = db;
         _user = user;
         _terms = terms;
@@ -181,7 +184,15 @@ public class CollegeRulesService
             foreach (var r in body.CreditLoad)
                 bands.First(b => b.RuleID == r.RuleID).MaxCreditHours = (byte)r.MaxCreditHours!.Value;
 
+        // New level rules: Student.Level of every student of the college is recomputed in the same transaction.
+        await using var tx = await _db.Database.BeginTransactionAsync();
         await _db.SaveChangesAsync();
+        if (lp is not null)
+        {
+            await _levels.RecomputeCollegeAsync(code);
+            await _db.SaveChangesAsync();
+        }
+        await tx.CommitAsync();
         return await GetRulesAsync();
     }
 }

@@ -208,6 +208,7 @@ public class AdminExamDto
     public int HeadStaffID { get; set; }
     public string HeadName { get; set; } = null!;
     public bool SeatsAssigned { get; set; }
+    public bool Completed { get; set; }      // exam date + end time reached (Cairo time), as in the student exams
 }
 
 public class ExamConflictDto

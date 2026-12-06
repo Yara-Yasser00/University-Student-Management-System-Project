@@ -10,6 +10,7 @@ public class NotificationDto
     public string Body { get; set; } = null!;
     public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; }
+    public string Type { get; set; } = null!;   // RegistrationForm / Results / GradeCorrection / General (from the title)
 }
 
 // GET /api/terms/current (section 2).

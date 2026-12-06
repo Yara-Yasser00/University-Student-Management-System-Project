@@ -52,7 +52,8 @@ public class InstructorAttendanceService
                 {
                     GroupID = g.GroupID, GroupNumber = g.GroupNumber, Day = g.Day,
                     StartTime = g.StartTime, EndTime = g.EndTime, RoomCode = g.RoomCode
-                }).ToList()
+                }).ToList(),
+                ResultStatus = o.ResultStatus
             }).ToList()
         };
     }

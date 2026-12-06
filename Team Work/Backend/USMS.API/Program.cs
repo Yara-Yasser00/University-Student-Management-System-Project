@@ -108,6 +108,8 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<NotificationSender>();
+builder.Services.AddScoped<StudentLevelService>();
 builder.Services.AddScoped<LookupService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<TermService>();

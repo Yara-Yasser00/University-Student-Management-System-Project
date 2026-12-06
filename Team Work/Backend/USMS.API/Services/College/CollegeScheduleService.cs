@@ -186,12 +186,26 @@ public class CollegeScheduleService
         => (await OfferingDtoAsync(await _db.ClassGroups.Where(g => g.GroupID == groupId).Select(g => g.OfferingID).FirstAsync()))
             .Groups.First(g => g.GroupID == groupId);
 
+    // Term lock: once the Final exam schedule of the college for the term is Published or UnpublishedChanges,
+    // no offering can be added, no group added or removed, and no lecture or group can change day, start time
+    // or room (409 term_locked). Instructor, TA and seat capacity changes stay allowed.
+    private async Task EnsureTermNotLockedAsync(string code, int termId)
+    {
+        var locked = await _db.ExamPublications.AnyAsync(p => p.CollegeCode == code && p.TermID == termId
+                                                              && p.ExamType == ExamType.Final
+                                                              && p.Status != PublicationStatus.Draft);
+        if (locked)
+            throw new ApiException(StatusCodes.Status409Conflict, "term_locked",
+                "The final exam schedule of this term is published. Courses of this term can no longer be added, removed or rescheduled.");
+    }
+
     // ---------- POST /api/college/schedule/offerings ----------
 
     public async Task<ScheduleOfferingDto> CreateOfferingAsync(OfferingSaveRequest body)
     {
         var code = _user.RequiredCollegeCode;
         var term = await _terms.GetCurrentAsync();
+        await EnsureTermNotLockedAsync(code, term.TermID);
 
         var v = new FieldValidator();
         Course? course = null;
@@ -246,6 +260,8 @@ public class CollegeScheduleService
         var v = new FieldValidator();
         var room = await ValidateLectureAsync(body, offering.Course, code, v);
         v.ThrowIfAny();
+        if (body.LectureDay != offering.LectureDay || body.LectureStart != offering.LectureStart || room.RoomCode != offering.LectureRoomCode)
+            await EnsureTermNotLockedAsync(code, term.TermID);
 
         var enrolled = await _db.Enrollments.CountAsync(e => e.OfferingID == offeringId);
         var end = AcademicRules.LectureEnd(body.LectureStart!.Value, offering.Course.CreditHours);
@@ -316,6 +332,7 @@ public class CollegeScheduleService
                            .FirstOrDefaultAsync(o => o.OfferingID == body.OfferingID && o.TermID == term.TermID
                                                      && o.Course.CollegeCode == code)
                        ?? throw ApiException.NotFound("Offering not found.");
+        await EnsureTermNotLockedAsync(code, term.TermID);
         var groupType = GroupTypeOf(offering.Course);
 
         var v = new FieldValidator();
@@ -358,6 +375,8 @@ public class CollegeScheduleService
         if (body.SeatCapacity is not null && body.SeatCapacity < students)
             v.Add("seatCapacity", $"{students} students already chose this group.");
         v.ThrowIfAny();
+        if (body.Day != group.Day || body.StartTime != group.StartTime || room.RoomCode != group.RoomCode)
+            await EnsureTermNotLockedAsync(code, term.TermID);
 
         var conflicts = Check(await BookingsAsync(code, term.TermID), group.OfferingID, groupId,
             group.Offering.Course.Code, group.Offering.Course.Level, DepartmentIdsOf(group.Offering.Course),
@@ -411,6 +430,7 @@ public class CollegeScheduleService
                         .FirstOrDefaultAsync(g => g.GroupID == groupId && g.Offering.TermID == term.TermID
                                                   && g.Offering.Course.CollegeCode == code)
                     ?? throw ApiException.NotFound("Group not found.");
+        await EnsureTermNotLockedAsync(code, term.TermID);
 
         var students = await _db.Enrollments.CountAsync(e => e.GroupID == groupId);
         if (students > 0)

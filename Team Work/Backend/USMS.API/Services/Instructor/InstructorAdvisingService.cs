@@ -38,11 +38,14 @@ public class InstructorAdvisingService
     private readonly StudentContextService _students;
     private readonly StudentRegistrationService _registration;
     private readonly DeprivationService _deprivation;
+    private readonly NotificationSender _notifications;
 
     public InstructorAdvisingService(UsmsDbContext db, InstructorContextService instructors, TermService terms,
         AcademicRecordService records, AttendanceService attendance, CreditLimitService creditLimits,
-        StudentContextService students, StudentRegistrationService registration, DeprivationService deprivation)
+        StudentContextService students, StudentRegistrationService registration, DeprivationService deprivation,
+        NotificationSender notifications)
     {
+        _notifications = notifications;
         _deprivation = deprivation;
         _db = db;
         _instructors = instructors;
@@ -237,10 +240,13 @@ public class InstructorAdvisingService
             case AdvisorDecision.Approved:
                 form.AdvisorNote = null;
                 form.DecidedAt = DateTime.UtcNow;
+                await _notifications.AddAsync(studentId, NotificationSender.FormApproved,
+                    $"Your advisor approved your registration form for {AcademicRules.TermLabel(term.AcademicYear, term.TermName)}.");
                 break;
             case AdvisorDecision.ChangesRequested:
                 form.AdvisorNote = note;
                 form.DecidedAt = DateTime.UtcNow;
+                await _notifications.AddAsync(studentId, NotificationSender.FormChangesRequested, note!);
                 break;
             default:
                 form.AdvisorNote = null;

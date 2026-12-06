@@ -132,6 +132,9 @@ public class UniversityAdminService
         var nameEn = v.Required(body.NameEn, "nameEn", NameMobileMessage, 150);
         var mobile = v.Required(body.Mobile, "mobile", NameMobileMessage, 20);
         var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
+        PersonFieldRules.CheckNameEn(v.Errors, nameEn);
+        PersonFieldRules.CheckNameAr(v.Errors, nameAr);
+        PersonFieldRules.CheckMobile(v.Errors, "mobile", mobile);
         var collegeCode = body.CollegeCode?.Trim();
         if (string.IsNullOrEmpty(collegeCode)) v.Add("collegeCode", "Choose a college.");
         else if (!await _db.Colleges.AnyAsync(c => c.CollegeCode == collegeCode)) v.Add("collegeCode", "Choose a college.");
@@ -163,6 +166,9 @@ public class UniversityAdminService
         var nameEn = v.Required(body.NameEn, "nameEn", NameMobileMessage, 150);
         var mobile = v.Required(body.Mobile, "mobile", NameMobileMessage, 20);
         var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
+        PersonFieldRules.CheckNameEn(v.Errors, nameEn);
+        PersonFieldRules.CheckNameAr(v.Errors, nameAr);
+        PersonFieldRules.CheckMobile(v.Errors, "mobile", mobile);
         var nid = NewPersonService.ParseNationalId(body.NationalID, v);
         var collegeCode = body.CollegeCode?.Trim();
         if (string.IsNullOrEmpty(collegeCode) || !await _db.Colleges.AnyAsync(c => c.CollegeCode == collegeCode))

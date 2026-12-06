@@ -20,7 +20,7 @@ public class NotificationService
     public async Task<List<NotificationDto>> GetMineAsync()
     {
         var loginId = _user.LoginID;
-        return await _db.Notifications.AsNoTracking()
+        var items = await _db.Notifications.AsNoTracking()
             .Where(n => n.LoginID == loginId)
             .OrderByDescending(n => n.CreatedAt)
             .ThenByDescending(n => n.NotificationID)
@@ -33,6 +33,8 @@ public class NotificationService
                 CreatedAt = n.CreatedAt
             })
             .ToListAsync();
+        foreach (var item in items) item.Type = NotificationSender.TypeOf(item.Title);
+        return items;
     }
 
     // 404 not_found when the notification does not exist or belongs to another user.

@@ -161,6 +161,9 @@ public class CollegeInstructorService
         var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
         var mobile = v.Required(body.Mobile, "mobile", "Mobile is required.", 20);
         var specialization = v.Optional(body.Specialization, "specialization", 100);
+        PersonFieldRules.CheckNameEn(v.Errors, nameEn);
+        PersonFieldRules.CheckNameAr(v.Errors, nameAr);
+        PersonFieldRules.CheckMobile(v.Errors, "mobile", mobile);
 
         if (body.AcademicRank is null || !AllowedRanks.Contains(body.AcademicRank.Value))
             v.Add("academicRank", "Choose Professor, Associate Professor or Lecturer.");
@@ -202,6 +205,9 @@ public class CollegeInstructorService
         var nameAr = v.Required(body.NameAr, "nameAr", "Enter the Arabic name.", 150);
         var mobile = v.Required(body.Mobile, "mobile", "Mobile is required.", 20);
         var specialization = v.Optional(body.Specialization, "specialization", 100);
+        PersonFieldRules.CheckNameEn(v.Errors, nameEn);
+        PersonFieldRules.CheckNameAr(v.Errors, nameAr);
+        PersonFieldRules.CheckMobile(v.Errors, "mobile", mobile);
         var nid = NewPersonService.ParseNationalId(body.NationalID, v);
         if (body.AcademicRank is null || !AllowedRanks.Contains(body.AcademicRank.Value))
             v.Add("academicRank", "Choose Professor, Associate Professor or Lecturer.");

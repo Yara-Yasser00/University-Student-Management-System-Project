@@ -6,7 +6,7 @@ namespace USMS.API.Services.Shared;
 
 public class ExamConflict
 {
-    public string Type { get; init; } = null!;   // room / level / capacity
+    public string Type { get; init; } = null!;   // room / level / capacity / head
     public string First { get; init; } = null!;  // course code
     public string? Second { get; init; }         // course code, null for capacity
     public DateOnly Date { get; init; }
@@ -32,11 +32,14 @@ public class ExamSlot
     public string RoomCode { get; init; } = null!;
     public short Capacity { get; init; }
     public int Registered { get; init; }
+    public int HeadStaffID { get; init; }
+    public string HeadName { get; init; } = null!;
 }
 
 // Exam conflicts of one college, term and exam type (9s, 9o "ExamConflicts"):
 // the same room at overlapping times (room), two exams of the same level at overlapping
-// times that a student could have together: one course is general or both share a department (level), registered students above the room capacity (capacity).
+// times that a student could have together: one course is general or both share a department (level), registered students above the room capacity (capacity),
+// the same committee head for two exams at overlapping times on the same date (head; a saved exam is also checked against the other exam type).
 // The messages are the display sentences of the Exams page (9n "Conflicts").
 public class ExamConflictService
 {
@@ -52,7 +55,8 @@ public class ExamConflictService
                 ExamID = x.ExamID, CourseCode = x.Offering.Course.Code, Level = x.Offering.Course.Level,
                 DepartmentIDs = x.Offering.Course.DepartmentCourses.Select(d => d.DepartmentID).ToList(),
                 ExamDate = x.ExamDate, StartTime = x.StartTime, EndTime = x.EndTime,
-                RoomCode = x.RoomCode, Capacity = x.Room.Capacity, Registered = x.Offering.Enrollments.Count()
+                RoomCode = x.RoomCode, Capacity = x.Room.Capacity, Registered = x.Offering.Enrollments.Count(),
+                HeadStaffID = x.HeadStaffID, HeadName = x.HeadStaff.NameEn
             })
             .ToListAsync();
 
@@ -66,10 +70,28 @@ public class ExamConflictService
             .Where(x => candidate.ExamID == 0 || x.ExamID != candidate.ExamID)
             .Append(candidate)
             .ToList();
-        return Compute(exams, candidate.ExamID)
+        var conflicts = Compute(exams, candidate.ExamID)
             .Where(c => c.FirstExamID == candidate.ExamID || c.SecondExamID == candidate.ExamID)
             .ToList();
+
+        // The head cannot head an exam of the other type at an overlapping time either.
+        foreach (var otherType in Enum.GetValues<ExamType>().Where(t => t != type))
+            foreach (var other in await LoadAsync(collegeCode, termId, otherType))
+                if (Overlaps(candidate, other) && candidate.HeadStaffID == other.HeadStaffID)
+                    conflicts.Add(HeadConflict(candidate, other));
+        return conflicts;
     }
+
+    private static bool Overlaps(ExamSlot a, ExamSlot b)
+        => a.ExamDate == b.ExamDate && a.StartTime < b.EndTime && b.StartTime < a.EndTime;
+
+    private static ExamConflict HeadConflict(ExamSlot x, ExamSlot y) => new()
+    {
+        Type = "head", First = x.CourseCode, Second = y.CourseCode, Date = x.ExamDate,
+        From = x.StartTime > y.StartTime ? x.StartTime : y.StartTime, To = x.EndTime < y.EndTime ? x.EndTime : y.EndTime,
+        Message = $"{x.HeadName} already heads {y.CourseCode} at the same time on {DisplayDate(x.ExamDate)}.",
+        FirstExamID = x.ExamID, SecondExamID = y.ExamID
+    };
 
     // focusExamId: the exam being saved; its conflicts are told from its side (it is "first").
     // Without it, "first" is the later exam of the pair.
@@ -105,6 +127,8 @@ public class ExamConflictService
                         Message = $"{x.Level} students have {x.CourseCode} and {y.CourseCode} at the same time on {date}.",
                         FirstExamID = x.ExamID, SecondExamID = y.ExamID
                     });
+                if (x.HeadStaffID == y.HeadStaffID)
+                    conflicts.Add(HeadConflict(x, y));
             }
 
             if (a.Registered > a.Capacity)

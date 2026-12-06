@@ -175,9 +175,18 @@ public class ProfileService
         if (role == UserRole.Instructor)
             office = Optional(body.Office, "office", "Office", 50, errors);
 
+        var id = _user.PersonID;
+        PersonFieldRules.CheckMobile(errors, "mobile", mobile);
+        PersonFieldRules.CheckMobile(errors, "emergencyPhone", emergencyPhone);
+        if (role == UserRole.Student)
+        {
+            PersonFieldRules.CheckCity(errors, city);
+            var current = await _db.People.AsNoTracking().Where(p => p.PersonID == id).Select(p => p.Mobile).FirstOrDefaultAsync();
+            if (mobile != current) await PersonFieldRules.CheckStudentMobileFreeAsync(_db, errors, mobile, id);
+        }
+
         if (errors.Count > 0) throw ApiException.Validation(errors);
 
-        var id = _user.PersonID;
         var person = await _db.People.FirstOrDefaultAsync(p => p.PersonID == id)
             ?? throw ApiException.NotFound("Profile not found.");
 

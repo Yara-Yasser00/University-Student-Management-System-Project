@@ -298,6 +298,7 @@ public class AttendanceCourseDto
     public LectureRoomSlotDto Lecture { get; set; } = null!;
     public GroupType? GroupType { get; set; }
     public List<AttendanceGroupDto> Groups { get; set; } = new();
+    public ResultStatus ResultStatus { get; set; }
 }
 
 public class AttendanceGroupDto

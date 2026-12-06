@@ -22,9 +22,14 @@ public class CollegeResultsService
     private readonly ICurrentUser _user;
     private readonly TermService _terms;
     private readonly DeprivationService _deprivation;
+    private readonly NotificationSender _notifications;
+    private readonly StudentLevelService _levels;
 
-    public CollegeResultsService(UsmsDbContext db, ICurrentUser user, TermService terms, DeprivationService deprivation)
+    public CollegeResultsService(UsmsDbContext db, ICurrentUser user, TermService terms, DeprivationService deprivation,
+        NotificationSender notifications, StudentLevelService levels)
     {
+        _notifications = notifications;
+        _levels = levels;
         _db = db;
         _user = user;
         _terms = terms;
@@ -208,6 +213,9 @@ public class CollegeResultsService
         offering.ResultStatus = ResultStatus.Approved;
         offering.ApprovedByAdminID = _user.PersonID;
         offering.ApprovedAt = DateTime.UtcNow;
+        var course = await CourseOfAsync(offeringId);
+        await _notifications.AddAsync(offering.InstructorStaffID, NotificationSender.ResultsApproved,
+            $"{course.Code} {course.Name}: results approved.");
         await _db.SaveChangesAsync();
         return await GetAsync(offeringId);
     }
@@ -222,6 +230,8 @@ public class CollegeResultsService
 
         offering.ResultStatus = ResultStatus.Returned;
         offering.ReturnReason = reason;
+        var course = await CourseOfAsync(offeringId);
+        await _notifications.AddAsync(offering.InstructorStaffID, NotificationSender.ResultsReturned, $"{course.Code}: {reason}");
         await _db.SaveChangesAsync();
         return await GetAsync(offeringId);
     }
@@ -233,8 +243,26 @@ public class CollegeResultsService
         offering.ResultStatus = ResultStatus.Published;
         offering.PublishedByAdminID = _user.PersonID;
         offering.PublishedAt = DateTime.UtcNow;
+
+        // Every enrolled student and the instructor are notified; the students' levels are recomputed.
+        var course = await CourseOfAsync(offeringId);
+        var studentIds = await _db.Enrollments.AsNoTracking().Where(e => e.OfferingID == offeringId).Select(e => e.StudentID).ToListAsync();
+        await _notifications.AddAsync(studentIds.Append(offering.InstructorStaffID), NotificationSender.ResultsPublished,
+            $"{course.Code} {course.Name}: results are published.");
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
         await _db.SaveChangesAsync();
+        await _levels.RecomputeOfferingAsync(offeringId);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return await GetAsync(offeringId);
+    }
+
+    private async Task<(string Code, string Name)> CourseOfAsync(int offeringId)
+    {
+        var c = await _db.CourseOfferings.AsNoTracking().Where(o => o.OfferingID == offeringId)
+            .Select(o => new { o.Course.Code, o.Course.Name }).FirstAsync();
+        return (c.Code, c.Name);
     }
 
     // POST .../corrections (college.correctGrades): only on Published (9w C3).
@@ -296,8 +324,16 @@ public class CollegeResultsService
         if (rows.Count == 0)
             throw ApiException.Validation(new Dictionary<string, string> { ["changes"] = "No mark was changed." });
 
+        // The student is told about each corrected mark; the level is recomputed in the same transaction.
+        var courseCode = (await CourseOfAsync(offeringId)).Code;
+        foreach (var row in rows)
+            await _notifications.AddAsync(enrollment!.StudentID, NotificationSender.GradeCorrected,
+                $"{courseCode}: your {row.Component.ToString().ToLowerInvariant()} mark was corrected.");
+
         await using var tx = await _db.Database.BeginTransactionAsync();
         _db.GradeCorrections.AddRange(rows);
+        await _db.SaveChangesAsync();
+        await _levels.RecomputeOfferingAsync(offeringId);
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 

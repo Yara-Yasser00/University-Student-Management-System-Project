@@ -69,8 +69,11 @@ public class CollegeExamService
         };
     }
 
-    private Task<List<AdminExamDto>> ExamDtosAsync(List<int> examIds)
-        => _db.Exams.AsNoTracking()
+    private static bool IsCompleted(DateOnly date, TimeOnly end) => date.ToDateTime(end) <= CairoTime.Now;
+
+    private async Task<List<AdminExamDto>> ExamDtosAsync(List<int> examIds)
+    {
+        var exams = await _db.Exams.AsNoTracking()
             .Where(x => examIds.Contains(x.ExamID))
             .Select(x => new AdminExamDto
             {
@@ -83,6 +86,9 @@ public class CollegeExamService
                 SeatsAssigned = x.ExamSeats.Any()
             })
             .ToListAsync();
+        foreach (var e in exams) e.Completed = IsCompleted(e.ExamDate, e.EndTime);
+        return exams;
+    }
 
     // ---------- POST /api/college/exams (college.exams) ----------
 
@@ -101,7 +107,7 @@ public class CollegeExamService
             if (offering is null) v.Add("offeringID", "Choose a course offered this term.");
         }
         if (body.ExamType is null) v.Add("examType", "Choose Midterm or Final.");
-        var (room, committee) = await ValidateAsync(body, code, v);
+        var (room, committee) = await ValidateAsync(body, code, term, v);
         v.ThrowIfAny();
 
         if (await _db.Exams.AnyAsync(x => x.OfferingID == offering!.OfferingID && x.ExamType == body.ExamType))
@@ -134,9 +140,12 @@ public class CollegeExamService
                        .FirstOrDefaultAsync(x => x.ExamID == examId && x.Offering.TermID == term.TermID
                                                  && x.Offering.Course.CollegeCode == code)
                    ?? throw ApiException.NotFound("Exam not found.");
+        if (IsCompleted(exam.ExamDate, exam.EndTime))
+            throw new ApiException(StatusCodes.Status409Conflict, "exam_completed",
+                "This exam has already taken place and cannot be changed.");
 
         var v = new FieldValidator();
-        var (room, committee) = await ValidateAsync(body, code, v);
+        var (room, committee) = await ValidateAsync(body, code, term, v);
         v.ThrowIfAny();
 
         var registered = await _db.Enrollments.CountAsync(e => e.OfferingID == exam.OfferingID);
@@ -154,11 +163,12 @@ public class CollegeExamService
         return (await ExamDtosAsync(new List<int> { examId })).First();
     }
 
-    // Date and times required, end after start; room of the college or shared; committee name;
+    // Date and times required, date inside the term dates, end after start; room of the college or shared; committee name;
     // head = an active Instructor of the college.
-    private async Task<(Room Room, string? Committee)> ValidateAsync(ExamSaveRequest body, string code, FieldValidator v)
+    private async Task<(Room Room, string? Committee)> ValidateAsync(ExamSaveRequest body, string code, AcademicTerm term, FieldValidator v)
     {
         if (body.ExamDate is null) v.Add("examDate", "Choose the exam date.");
+        else if (body.ExamDate < term.StartDate || body.ExamDate > term.EndDate) v.Add("examDate", "The exam date must be inside the term dates.");
         if (body.StartTime is null) v.Add("startTime", "Choose the start time.");
         if (body.EndTime is null) v.Add("endTime", "Choose the end time.");
         else if (body.StartTime is not null && body.EndTime <= body.StartTime) v.Add("endTime", "The end time must be after the start time.");
@@ -190,7 +200,9 @@ public class CollegeExamService
         {
             ExamID = examId, CourseCode = course.Code, Level = course.Level, DepartmentIDs = departmentIds, ExamDate = body.ExamDate!.Value,
             StartTime = body.StartTime!.Value, EndTime = body.EndTime!.Value, RoomCode = room.RoomCode,
-            Capacity = room.Capacity, Registered = registered
+            Capacity = room.Capacity, Registered = registered,
+            HeadStaffID = body.HeadStaffID!.Value,
+            HeadName = await _db.StaffMembers.AsNoTracking().Where(s => s.PersonID == body.HeadStaffID).Select(s => s.NameEn).FirstAsync()
         };
         var conflicts = await _conflicts.CheckAsync(code, termId, type, candidate);
         if (conflicts.Count > 0)

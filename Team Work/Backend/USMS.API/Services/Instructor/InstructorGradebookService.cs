@@ -16,9 +16,12 @@ public class InstructorGradebookService
     private readonly UsmsDbContext _db;
     private readonly InstructorContextService _instructors;
     private readonly DeprivationService _deprivation;
+    private readonly NotificationSender _notifications;
 
-    public InstructorGradebookService(UsmsDbContext db, InstructorContextService instructors, DeprivationService deprivation)
+    public InstructorGradebookService(UsmsDbContext db, InstructorContextService instructors, DeprivationService deprivation,
+        NotificationSender notifications)
     {
+        _notifications = notifications;
         _db = db;
         _instructors = instructors;
         _deprivation = deprivation;
@@ -128,6 +131,9 @@ public class InstructorGradebookService
         var offering = await _db.CourseOfferings.FirstAsync(o => o.OfferingID == offeringId);
         offering.ResultStatus = ResultStatus.Submitted;
         offering.SubmittedAt = DateTime.UtcNow;
+        var collegeCode = await _db.Courses.AsNoTracking().Where(c => c.CourseID == info.CourseID).Select(c => c.CollegeCode).FirstAsync();
+        await _notifications.AddToCollegeAdminAsync(collegeCode, NotificationSender.ResultsSubmitted,
+            $"{info.CourseCode} {info.CourseName}: results submitted by {instructor.NameEn}.");
         await _db.SaveChangesAsync();
 
         return new SubmitGradebookResponse { Status = offering.ResultStatus };

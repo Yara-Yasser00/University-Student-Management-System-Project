@@ -157,6 +157,7 @@ public class CollegeStudentService
 
         var v = new FieldValidator();
         var f = ReadFields(body, v);
+        if (f.Mobile != student.Mobile) await PersonFieldRules.CheckStudentMobileFreeAsync(_db, v.Errors, f.Mobile, studentId);
 
         // Permissions: compare with the stored values.
         var advisorChanged = body.AdvisorStaffID != student.AdvisorStaffID;
@@ -191,6 +192,8 @@ public class CollegeStudentService
 
         var v = new FieldValidator();
         var f = ReadFields(body, v);
+        await PersonFieldRules.CheckStudentMobileFreeAsync(_db, v.Errors, f.Mobile, 0);
+        await CheckAddOnlyRulesAsync(body, v);
         var nid = NewPersonService.ParseNationalId(body.NationalID, v);
         await CheckDepartmentAndAdvisorAsync(body, code, null, v);
         v.ThrowIfAny();
@@ -249,7 +252,26 @@ public class CollegeStudentService
         if (body.PreviousScore is null) v.Add("previousScore", "Previous score is required.");
         else if (body.PreviousScore < 0 || body.PreviousScore > 100 || decimal.Round(body.PreviousScore.Value, 2) != body.PreviousScore)
             v.Add("previousScore", "The score is a percentage from 0 to 100 with at most two decimals.");
+        PersonFieldRules.CheckNameEn(v.Errors, f.NameEn);
+        PersonFieldRules.CheckNameAr(v.Errors, f.NameAr);
+        PersonFieldRules.CheckMobile(v.Errors, "mobile", f.Mobile);
+        PersonFieldRules.CheckCity(v.Errors, f.City);
         return f;
+    }
+
+    // Add only (Edit keeps the rules above): secondary school total at least 75%, and the secondary
+    // school year fits the level: graduationYear <= start year of the current academic year - level index
+    // (Freshman 0, Sophomore 1, Junior 2, Senior 3).
+    private async Task CheckAddOnlyRulesAsync(StudentUpdateRequest body, FieldValidator v)
+    {
+        if (body.PreviousScore is not null && !v.Errors.ContainsKey("previousScore") && body.PreviousScore < 75)
+            v.Add("previousScore", "The secondary school total must be at least 75%.");
+
+        if (body.GraduationYear is null || body.Level is null || v.Errors.ContainsKey("graduationYear")) return;
+        var academicYear = await _db.AcademicTerms.AsNoTracking().Where(t => t.IsCurrent).Select(t => t.AcademicYear).FirstOrDefaultAsync();
+        if (academicYear is null || !int.TryParse(academicYear.Split('/')[0], out var startYear)) return;
+        if (body.GraduationYear > startYear - (int)body.Level.Value)
+            v.Add("graduationYear", "The secondary school year does not match the student's level.");
     }
 
     // Department: required from Junior, none in Freshman / Sophomore (rules 9.1), an active department
